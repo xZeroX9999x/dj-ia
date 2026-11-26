@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DJ IA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#07050f;color:#e8e6f5;font-family:system-ui,sans-serif}
+button{background:#14102a;color:#0ff;border:1px solid #0ff;border-radius:6px;padding:6px 12px;margin:3px;cursor:pointer}
+button:hover,button.on{background:#0ff;color:#07050f;box-shadow:0 0 10px #0ff}
+.stage{position:relative;height:240px;overflow:hidden;background:#05030c;border-bottom:2px solid #f0f;box-shadow:0 0 20px #f0f8}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
+#wmeta{position:absolute;top:68px;left:14px;max-width:calc(100% - 28px);z-index:1;font-size:12px;color:#ddd;text-shadow:0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.wt{position:absolute;bottom:6px;z-index:1;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:1px 5px;border-radius:3px;pointer-events:none}
+#wtL{left:8px}#wtR{right:8px}
+#gname{position:absolute;top:8px;left:14px;max-width:calc(100% - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;font-size:clamp(24px,3.4vw,48px);font-weight:800;letter-spacing:3px;color:#fff;text-shadow:0 0 18px #0ff,0 0 40px #f0f;opacity:.85;pointer-events:none}
+@media(max-width:700px){#gname{font-size:20px}#wmeta{top:40px}}
+.bar{display:flex;align-items:center;gap:12px;padding:4px 12px;background:#0d0a1c;white-space:nowrap}
+#status,#now{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar summary{cursor:pointer;color:#f0f;font-weight:700}
+#status{color:#ff0;flex:1}
+#now{color:#0f8;text-shadow:0 0 8px #0f8}
+#gpanel{padding:0 14px 8px;background:#0d0a1c}
+.sec h3{color:#f0f;text-shadow:0 0 8px #f0f;font-size:14px;margin:10px 0 2px}
+.sec button{color:#f0f;border-color:#f0f}
+.sec button:hover,.sec button.on{background:#f0f;color:#07050f;box-shadow:0 0 10px #f0f}
+#bcsec{margin-top:10px;font-size:13px}
+#bcsec h3{color:#f0f;font-size:14px;margin:6px 0}
+#bcsec p{color:#8a86a8;margin:2px 0 6px}
+#bcsec input{background:#0a0818;color:#e8e6f5;border:1px solid #444;padding:4px 6px;border-radius:4px;width:min(420px,70vw)}
+#bclist{list-style:none;padding:0;margin:6px 0;color:#aaa}
+#qd{position:relative}
+#qd summary{cursor:pointer;color:#0ff}
+#queue{position:absolute;right:0;top:100%;z-index:5;width:min(520px,90vw);background:#0d0a1c;border:1px solid #333;padding:6px;white-space:normal;font-size:13px;color:#aaa;max-height:200px;overflow:auto}
+#booth{display:grid;grid-template-columns:1fr;gap:8px;padding:8px}
+@media(min-width:1024px){#booth{grid-template-columns:1fr 340px 1fr}}
+.deck,.mixer{border:1px solid #2b2650;border-radius:10px;padding:6px 8px;background:linear-gradient(#120e26,#0a0817)}
+.dh{margin:0 0 4px;font-size:16px;color:#0ff;text-shadow:0 0 8px #0ff;display:flex;justify-content:space-between}
+#qinfo{color:#8a86a8;font-size:12px}
+.air{background:#300;color:#755;padding:1px 8px;border-radius:4px;font-size:12px}
+.air.on{background:#f23;color:#fff;box-shadow:0 0 12px #f23}
+.screen{height:200px;min-height:200px;background:#000;border:2px solid #222;border-radius:6px;overflow:hidden}
+.screen iframe{width:100%;height:100%;border:0;display:block}
+.ti{margin-top:4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0f8}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:#b9b5d8;margin:0 0 4px}
+.wave{width:100%;height:44px;background:#05030c;border-radius:4px;cursor:pointer;display:block}
+.row{display:flex;gap:14px;align-items:center;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.jog{width:170px;height:170px;border-radius:50%;background:radial-gradient(#1b1736 40%,#0b0918 41%);border:6px solid #222;position:relative;box-shadow:0 0 0 3px #333}
+.jog.on{box-shadow:0 0 0 3px #0ff,0 0 24px #0ff}
+.jog i{position:absolute;top:8px;left:50%;width:4px;height:30px;margin-left:-2px;background:#f0f;border-radius:2px}
+.pads{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.pad{display:inline-block;padding:6px 14px;border:1px solid #444;border-radius:6px;color:#666;text-align:center}
+.pad.on{color:#07050f;background:#0f8;border-color:#0f8;box-shadow:0 0 10px #0f8}
+.pad.cue.on{background:#fa0;border-color:#fa0;box-shadow:0 0 10px #fa0}
+.pad.blink{color:#0f8;border-color:#0f8;animation:pb .7s infinite alternate}
+@keyframes pb{to{opacity:.3}}
+.pad{margin:0;padding:6px 10px;background:#0d0a1c}
+.prow{display:flex;gap:4px}
+.pads input{width:90px;vertical-align:middle}
+.bcinfo{padding:12px;font-size:14px;line-height:1.6;color:#e8e6f5;overflow:auto;height:100%}
+.bcinfo a{color:#0ff}
+.bcinfo b{font-size:16px;color:#0f8}
+.trim{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#8a86a8}
+.knob{cursor:ns-resize;touch-action:none}
+.knob:focus-visible{outline:2px solid #0ff;outline-offset:2px}
+.kill.on{background:#f23;border-color:#f23;color:#fff;box-shadow:0 0 10px #f23}
+.vf{writing-mode:vertical-lr;direction:rtl;width:24px;height:130px;margin:0}
+.mixer{display:flex;flex-direction:column;gap:10px}
+.chs{display:flex;justify-content:space-around}
+.ch{display:flex;flex-direction:column;align-items:center;gap:8px}
+.eq{display:flex;gap:8px}
+.knob{width:30px;height:30px;border-radius:50%;background:#1b1736;border:2px solid #555;position:relative;transform:rotate(var(--r))}
+.knob i{position:absolute;top:2px;left:50%;width:2px;height:10px;margin-left:-1px;background:#0ff}
+.knob small{position:absolute;top:30px;left:-4px;width:34px;text-align:center;font-size:9px;color:#8a86a8;transform:rotate(calc(-1*var(--r)))}
+.chm{display:flex;gap:14px;margin-top:10px}
+.meter{display:flex;flex-direction:column-reverse;gap:2px;height:130px;width:14px}
+.meter i{flex:1;background:#1c1830;border-radius:1px}
+.meter i.on{background:#0f6}
+.meter i:nth-child(n+9).on{background:#fe0}
+.meter i:nth-child(n+11).on{background:#f23}
+.fader{position:relative;width:12px;height:150px;background:#0a0818;border:1px solid #444;border-radius:4px}
+.fader u{position:absolute;left:-7px;width:24px;height:14px;background:#ccc;border-radius:3px;box-shadow:0 0 6px #0ff}
+.trans{text-align:center;font-weight:700;color:#f0f;min-height:18px;text-shadow:0 0 8px #f0f}
+.xf{display:flex;align-items:center;gap:6px}
+.xf input{flex:1}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}
+.ctl input[type=range]{width:110px}
+#amode{color:#ff0}
+@media(prefers-reduced-motion:reduce){.pad.blink{animation:none!important;outline:2px dashed #0f8}}
+</style>
+</head>
+<body>
+<section class="stage">
+  <canvas id="wall" role="slider" tabindex="0" aria-label="Progreso de la pista" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+  <div id="gname">DJ IA</div>
+  <div id="wmeta"></div><span id="wtL" class="wt">0:00</span><span id="wtR" class="wt">-0:00</span>
+</section>
+<div class="bar">
+  <details id="gpanel0"><summary>🎛️ Géneros</summary></details>
+  <span id="status">Elige un género para empezar (el clic permite al navegador reproducir audio).</span>
+  <span id="now"></span>
+  <span id="motor"></span>
+  <span id="qinfo"></span>
+  <details id="qd"><summary>Cola</summary><div id="queue"></div></details>
+</div>
+<div id="gpanel" hidden><div id="genres"></div>
+  <div id="bcsec" hidden>
+    <h3>📦 Bandcamp de este género</h3>
+    <p>Pega la página de Bandcamp de un artista o sello (p. ej. https://artista.bandcamp.com) para mezclar su música aquí.</p>
+    <label>URL de Bandcamp <input id="bcurl" type="url" placeholder="https://artista.bandcamp.com"></label>
+    <button id="bcadd" aria-label="Añadir página de Bandcamp">Añadir</button>
+    <ul id="bclist"></ul>
+  </div>
+</div>
+<main id="booth">
+  <section class="deck" id="deckA" aria-label="Deck A"></section>
+  <section class="mixer" aria-label="Mezclador">
+    <div class="chs" id="chs"></div>
+    <div id="trans" class="trans" aria-live="polite"></div>
+    <div class="xf"><b>A</b><input id="cfd" type="range" min="0" max="100" value="0" aria-label="Crossfader: izquierda deck A, derecha deck B"><b>B</b></div>
+    <div class="ctl">
+      <button id="next" aria-label="Siguiente pista">Siguiente</button>
+      <button id="pause" aria-label="Pausar o reanudar">Pausa</button>
+      <label>Volumen <input id="vol" type="range" min="0" max="100" value="80" aria-label="Volumen maestro"></label>
+      <label>Crossfade <input id="cf" type="range" min="0" max="15" value="8" aria-label="Duración del crossfade en segundos"> <span id="cfv">8</span> s</label>
+      <label><input id="voice" type="checkbox" checked> Voz del DJ</label>
+      <button id="audio" aria-label="Analizar audio real de la pestaña">🎧 Analizar audio real</button>
+      <span id="amode">Audio: simulado</span>
+    </div>
+  </section>
+  <section class="deck" id="deckB" aria-label="Deck B"></section>
+</main>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BPM = { hardstyle: 150, rawstyle: 150, euphoric: 150, hardcore: 175, uptempo: 200, frenchcore: 200, terror: 250, industrial: 190,
+  happyhardcore: 175, jumpstyle: 140, hardtechno: 150, bigroom: 128, electrohouse: 128, progressivehouse: 126, futurehouse: 126,
+  dubstep: 140, riddim: 150, drumandbass: 174, edmtrap: 140, melodicdubstep: 150, techhouse: 126, uplifting: 138,
+  progressivetrance: 134, psytrance: 145, goatrance: 145, vocaltrance: 138, techtrance: 140, hardtrance: 145,
+  rap: 90, hiphop: 92, reggae: 76, reggaeton: 95, cumbia: 96, jcore: 190 };
+
+// --- construcción de decks y canales ---
+for (const L of "AB") {
+  $("deck" + L).innerHTML = `<h2 class="dh">DECK ${L} <span class="air" id="air${L}">ON AIR</span></h2>
+<div class="screen" id="box${L}"></div>
+<div class="ti" id="ti${L}">—</div>
+<div class="meta"><span id="src${L}"></span><span id="bpm${L}">—</span><span id="tm${L}">0:00 / -0:00</span></div>
+<canvas class="wave" id="wv${L}" width="480" height="56" aria-label="Forma de onda del deck ${L}; clic para saltar a esa posición"></canvas>
+<div class="row"><div class="jog" id="jog${L}"><i></i></div>
+<div class="pads"><div class="prow"><button class="pad" id="play${L}" aria-label="Play o pausa del deck ${L}">▶ PLAY</button><button class="pad cue" id="cue${L}" aria-label="Cue del deck ${L}: fijar el punto si está en pausa, volver al punto si suena">CUE</button><button class="pad" id="sync${L}" aria-label="Sincronizar el BPM del deck ${L} con el otro deck">SYNC</button></div>
+<label>Tempo <input id="tp${L}" type="range" min="-50" max="100" value="0" aria-label="Tempo del deck ${L}"> <span id="tpv${L}">0 %</span></label></div></div>`;
+  $("chs").insertAdjacentHTML("beforeend", `<div class="ch"><b>CH ${L}</b>
+<div class="trim" title="EQ no disponible: las fuentes no permiten procesar su audio"><div class="knob" id="kn${L}" tabindex="0" role="slider" aria-label="TRIM canal ${L}" aria-valuemin="0" aria-valuemax="150" aria-valuenow="100" style="--r:45deg"><i></i></div><small id="tv${L}">TRIM 100 %</small></div>
+<button class="kill" id="kill${L}" aria-pressed="false" aria-label="Silenciar canal ${L} (KILL)">KILL</button>
+<div class="chm"><div class="meter" id="mt${L}" aria-label="Vúmetro del canal ${L}">${"<i></i>".repeat(12)}</div>
+<input class="vf" id="fd${L}" type="range" min="0" max="100" value="100" orient="vertical" aria-label="Fader del canal ${L}"></div></div>`);
+}
+
+const mk = L => ({ L, el: $("box" + L), wv: $("wv" + L), leds: [...$("mt" + L).children], lit: 0, mv: 0, ang: 0, wave: null,
+  player: null, track: null, pos: 0, dur: 0, vol: 0, started: false, t0: 0, tk: 0,
+  fd: 1, trim: 1, kill: false, out: 0, cue: 0, rate: 1, hold: false,
+  an: null, anState: "none", incoming: false, syncDone: false, ipNow: 0, ipPrev: 0, preload: false, ready: false, glide: null,
+  // vol = master × ganancia del crossfader; el volumen final aplica además fader, trim y kill (tope 100)
+  apply() {
+    this.out = Math.min(100, this.vol * this.fd * this.trim * (this.kill ? 0 : 1));
+    try { if (this.player) this.track.source === "bandcamp" ? this.player.volume = this.out / 100 : this.player.setVolume(this.out); } catch (e) {}
+  },
+  setVolume(v) { this.vol = v; this.apply(); } });
+const decks = { A: mk("A"), B: mk("B") };
+let active = decks.A, fade = null, paused = false, manual = false, queue = [], qi = 0, loading = false, gTok = 0, genre = null, gname = "", wantFade = false, wantT = 0, page = 0, moreFlag = true, switching = false;
+let MPV = false; // motor mpv: el servidor es el DJ y esta página solo muestra el estado y envía órdenes
+
+const master = () => +$("vol").value;
+const cf = () => +$("cf").value;
+const clean = t => t.replace(/[\(\[].*?[\)\]]/g, "").replace(/\s+/g, " ").trim();
+const fmt = s => isFinite(s) && s > 0 ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+const speak = txt => {
+  if (MPV || !$("voice").checked || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(txt); u.lang = "es-ES";
+  speechSynthesis.speak(u);
+};
+$("cf").oninput = () => { $("cfv").textContent = cf(); if (MPV) ctl("crossfade", null, cf()); };
+$("vol").oninput = () => { if (MPV) ctl("master", null, master()); else if (!fade && !manual) active.setVolume(master()); };
+
+// pseudo-onda determinista a partir del id
+function wave(id) {
+  let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  let s = h >>> 0, prev = 0.5; const a = [];
+  for (let i = 0; i < 96; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    prev = prev * 0.5 + (s / 4294967296) * 0.5;
+    a.push(Math.max(0.1, Math.min(1, prev * 1.6 * (0.6 + 0.4 * Math.sin(i / 9)))));
+  }
+  return a;
+}
+// análisis real del servidor (solo números: bandas, rms, onda, beats, BPM); se pide por pista y se cachea
+const AN = new Map();
+function getAn(track) {
+  const key = track.source + "_" + track.id;
+  if (!AN.has(key)) {
+    const q = new URLSearchParams({ source: track.source, id: track.id, url: track.url });
+    if (BPM[genre]) q.set("hint", BPM[genre]);
+    const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    if (AN.size > 30) AN.delete(AN.keys().next().value);
+    AN.set(key, fetch("/api/analysis?" + q).then(r => r.ok ? r.json() : null)
+      .then(a => a && { bpm: a.bpm, beats: a.beats, fps: a.fps, wave: a.wave, bands: b64(a.bands), rms: b64(a.rms) })
+      .catch(() => null).then(a => { if (!a) AN.delete(key); return a; }));
+  }
+  return AN.get(key);
+}
+// ¿hay algún beat en (a, c]? (beats ordenados)
+function crossed(b, a, c) {
+  if (!(c > a) || c - a > 0.5) return false;
+  let lo = 0, hi = b.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; b[m] > a ? hi = m : lo = m + 1; }
+  return lo < b.length && b[lo] <= c;
+}
+// reloj suave por deck (d.ipNow): avanza dt cada frame y se corrige con cada poll de 500 ms (ver poll y frame)
+
+function deckBpm(d) {
+  if (d.an && d.an.bpm > 0) return [d.an.bpm, false];
+  const m = d.track && /(\d{2,3})\s?bpm/i.exec(d.track.title);
+  return m ? [+m[1], false] : [BPM[genre] || 0, true];
+}
+
+// historial de reproducidas por género (localStorage, máx. 2000) y pistas conocidas para poder reciclarlas
+const known = new Map(), tid = t => t.source + ":" + t.id, hkey = () => "djia_h_" + genre;
+function getHist() { try { return JSON.parse(localStorage.getItem(hkey())) || []; } catch (e) { return []; } }
+function setHist(h) { try { localStorage.setItem(hkey(), JSON.stringify(h.slice(-2000))); } catch (e) {} }
+function addHist(t) { setHist(getHist().filter(x => x !== tid(t)).concat(tid(t))); }
+function fresh(tracks) {
+  const h = new Set(getHist()), q = new Set(queue.slice(qi).map(tid));
+  return tracks.filter(t => !h.has(tid(t)) && !q.has(tid(t)));
+}
+// Bandcamp curado: páginas de artista/sello que pega el usuario, guardadas por género (djia_bc_<género>)
+const bckey = () => "djia_bc_" + genre, shuffle = a => a.sort(() => Math.random() - 0.5);
+function bcUrls() { try { return JSON.parse(localStorage.getItem(bckey())) || []; } catch (e) { return []; } }
+function setBcUrls(u) { try { localStorage.setItem(bckey(), JSON.stringify(u)); } catch (e) {} }
+function renderBc() {
+  $("bcsec").hidden = !genre;
+  const ul = $("bclist"); ul.innerHTML = "";
+  for (const u of genre ? bcUrls() : []) {
+    const li = document.createElement("li"), x = document.createElement("button");
+    x.textContent = "✕"; x.setAttribute("aria-label", "Quitar " + u);
+    x.onclick = () => { setBcUrls(bcUrls().filter(v => v !== u)); renderBc(); if (MPV) ctl("bandcamp", null, bcUrls(), genre); };
+    li.append(x, " " + u); ul.appendChild(li);
+  }
+}
+async function bcTracks(u) {
+  try { return (await (await fetch("/api/bandcamp?url=" + encodeURIComponent(u))).json()).tracks || []; } catch (e) { return []; }
+}
+async function bcAll() {
+  const out = [];
+  for (const u of bcUrls()) out.push(...await bcTracks(u));
+  out.forEach(t => known.set(tid(t), t));
+  return out;
+}
+$("bcadd").onclick = async () => {
+  const u = $("bcurl").value.trim().replace(/\/+$/, ""), st = $("status");
+  if (!genre) { st.textContent = "Elige un género antes de añadir Bandcamp."; return; }
+  if (!/^https:\/\/[a-z0-9-]+\.bandcamp\.com(\/(music|album\/[\w-]+|track\/[\w-]+))?$/.test(u)) { st.textContent = "URL de Bandcamp no válida."; return; }
+  const tok = gTok;
+  if (!bcUrls().includes(u)) setBcUrls(bcUrls().concat(u));
+  $("bcurl").value = ""; renderBc();
+  if (MPV) { ctl("bandcamp", null, bcUrls(), genre); st.textContent = "Bandcamp: añadido; sus pistas entrarán en la cola"; return; }
+  st.textContent = "Cargando Bandcamp…";
+  const tr = await bcTracks(u);
+  if (tok !== gTok) return;
+  tr.forEach(t => known.set(tid(t), t));
+  const add = fresh(tr);
+  mergeQueue(shuffle(add.slice()), 2); // entran en la cola enseguida (tras las 2 siguientes), sin tocar la ya precargada
+  st.textContent = add.length ? `Bandcamp: ${add.length} pistas añadidas a la cola` : "Bandcamp: no hay pistas nuevas en esa página";
+  if (add.length && !active.track) next();
+};
+function absorb(r) { (r.tracks || []).forEach(t => known.set(tid(t), t)); page = r.page || 0; moreFlag = !!r.more; }
+// sin páginas nuevas: vuelve a meter la mitad más antigua del historial (o reinicia el género) para que nunca pare
+function recycle() {
+  const h = getHist(), old = h.slice(0, Math.ceil(h.length / 2)).map(id => known.get(id)).filter(Boolean);
+  if (!old.length) { try { localStorage.removeItem(hkey()); } catch (e) {} page = -1; moreFlag = true; return []; }
+  const ids = new Set(old.map(tid));
+  setHist(h.filter(x => !ids.has(x)));
+  return old.sort(() => Math.random() - 0.5);
+}
+// fuentes: SoundCloud (widget), YouTube Music (IFrame API) y Bandcamp (<audio>); sin saltos: las pistas suenan de 0 al final real
+// (los únicos seeks son CUE y el clic en la onda). Solo YouTube Music y Bandcamp permiten cambiar el tempo.
+const SRC = { soundcloud: "SC", ytmusic: "YTM", bandcamp: "BC" };
+const tempoOk = d => !!d.track && (MPV || d.track.source !== "soundcloud"); // con mpv todas las fuentes admiten tempo
+// artistas destacados (Chile / Argentina): bandera junto al título y orden de cola
+const GCFG = {}, FLAG = { CL: "🇨🇱", AR: "🇦🇷" }, COUNTRY = { CL: "Chile", AR: "Argentina" };
+const flag = t => FLAG[t.country] || "";
+// ~1 de cada 2 pistas chilena (si hay) y, de las restantes, ~1 de cada 3 argentina (solo si el género tiene AR); función pura
+function featuredOrder(tracks, cfg) {
+  if (!cfg || !cfg.featured) return tracks;
+  const cl = tracks.filter(t => t.country === "CL"), ar = tracks.filter(t => t.country === "AR");
+  const rest = tracks.filter(t => t.country !== "CL" && t.country !== "AR"), out = [];
+  let ci = 0, ai = 0, ri = 0, n = 0, m = 0;
+  const others = () => (m++ % 3 === 0 && ai < ar.length) ? ar[ai++] : ri < rest.length ? rest[ri++] : ai < ar.length ? ar[ai++] : null;
+  while (out.length < tracks.length) out.push((n++ % 2 === 0 && ci < cl.length) ? cl[ci++] : (others() || cl[ci++]));
+  return out;
+}
+function renderQueue() {
+  $("qinfo").textContent = genre ? `∞ cola: ${Math.max(0, queue.length - qi)} pistas · página ${Math.max(1, page + 1)}` : "";
+  $("queue").innerHTML = queue.slice(qi, qi + 30).map(t =>
+    `[${SRC[t.source]}] ${t.title.replace(/</g, "&lt;")} ${flag(t)}`).join("<br>");
+}
+
+function clearDeck(d) {
+  if (d.track && d.track.source === "bandcamp" && d.player) { d.player.pause(); d.player.removeAttribute("src"); d.player.load(); }
+  d.tk++; d.track = null; d.player = null; d.started = false; d.pos = d.dur = 0; d.wave = null; d.el.innerHTML = "";
+  d.cue = 0; d.rate = 1; d.hold = false; $("tp" + d.L).value = 0;
+  d.an = null; d.anState = "none"; d.incoming = false; d.syncDone = false; d.preload = d.ready = false; d.glide = null;
+}
+
+// mezcla con la cola existente (sin duplicados, respetando el orden de las primeras posiciones); `at` = dónde insertar
+function mergeQueue(tracks, at) {
+  const ex = queue.slice(qi), ids = new Set(ex.map(tid)), nw = tracks.filter(t => !ids.has(tid(t)));
+  at = at === undefined ? ex.length : at;
+  queue = ex.slice(0, at).concat(nw, ex.slice(at)); qi = 0; renderQueue();
+}
+const deckState = d => !d.track ? "empty" : d.preload ? (d.ready ? "ready" : "loading") : d.started ? "playing" : "loading";
+const freeDeck = () => active === decks.A ? decks.B : decks.A;
+// precarga como un DJ: la siguiente pista queda cargada en el deck libre, en pausa, en 0 y con volumen 0
+function ensurePreload() {
+  if (switching || fade || !genre || !active.track) return;
+  const o = freeDeck();
+  if (o.track) return;
+  if (!queue[qi]) { more(); return; }
+  load(o, nextTrack(), 0, true);
+}
+// el deck precargado empieza a sonar (con volumen 0 hasta que el fade lo suba)
+function release(d) {
+  d.preload = false; d.t0 = Date.now(); d.incoming = true;
+  if (!paused && !d.hold) drive(d, true);
+}
+
+// pre = true: solo cargar (cue) sin reproducir; d.ready se pone a true cuando está lista
+function load(d, track, vol, pre) {
+  clearDeck(d);
+  const tk = d.tk; d.track = track; d.vol = vol; d.apply(); d.t0 = Date.now(); d.wave = wave(track.id); d.preload = !!pre;
+  const fail = () => { if (tk === d.tk) onFail(d); };
+  const end = () => { if (tk === d.tk && d === active && !fade) next(); };
+  if (track.source === "ytmusic") {
+    const div = document.createElement("div"); d.el.appendChild(div);
+    const ev = { onError: fail, onStateChange: e => { if (e.data === 5 && d.preload) d.ready = true; if (e.data === 0) end(); } };
+    d.player = pre
+      ? new YT.Player(div, { width: "100%", height: "100%", playerVars: { controls: 1 },
+          events: { ...ev, onReady: e => { d.apply(); e.target.cueVideoById(track.id); } } })
+      : new YT.Player(div, { videoId: track.id, width: "100%", height: "100%", playerVars: { autoplay: 1, controls: 1 },
+          events: { ...ev, onReady: () => d.apply() } });
+  } else if (track.source === "bandcamp") {
+    // <audio> sin crossOrigin; la URL del stream (caduca) se pide en el momento
+    const a = d.player = new Audio();
+    a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = false; // tempo como un plato
+    a.addEventListener("error", fail);
+    a.addEventListener("ended", end);
+    a.preload = "auto";
+    a.addEventListener("canplay", () => { if (d.preload) d.ready = true; });
+    // sin duración conocida (resultado por artista): comprobar 90–660 s al cargar metadatos
+    a.addEventListener("loadedmetadata", () => { if (!track.duration && !(a.duration >= 90 && a.duration <= 660)) fail(); });
+    const info = document.createElement("div"); info.className = "bcinfo";
+    const b = document.createElement("b"); b.textContent = track.title;
+    const l1 = document.createElement("a"), l2 = document.createElement("a");
+    l1.href = track.url; l1.textContent = "Bandcamp";
+    l2.href = new URL(track.url).origin; l2.textContent = "Apoya a " + track.uploader + " en Bandcamp";
+    for (const l of [l1, l2]) { l.target = "_blank"; l.rel = "noopener"; }
+    info.append(b, document.createElement("br"), track.uploader, document.createElement("br"), l1, document.createElement("br"), l2);
+    d.el.appendChild(info);
+    fetch("/api/stream?" + new URLSearchParams({ source: "bandcamp", url: track.url })).then(r => r.json()).then(j => {
+      if (tk !== d.tk) return;
+      if (!j.stream) throw 0;
+      a.src = j.stream; d.apply();
+      if (!d.preload) a.play().catch(() => {});
+    }).catch(fail);
+  } else {
+    const f = document.createElement("iframe"); f.allow = "autoplay";
+    f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(track.url) + "&auto_play=" + !pre;
+    d.el.appendChild(f);
+    const w = d.player = SC.Widget(f);
+    w.bind(SC.Widget.Events.READY, () => { d.apply(); if (d.preload) d.ready = true; });
+    w.bind(SC.Widget.Events.ERROR, fail);
+    w.bind(SC.Widget.Events.FINISH, end);
+  }
+  renderQueue();
+  d.anState = "loading";
+  getAn(track).then(a => {
+    if (tk !== d.tk) return;
+    d.an = a; d.anState = a ? "ok" : "none";
+    if (!a) return;
+    d.wave = a.wave.map(v => Math.max(0.04, v / 255));
+  });
+  if (queue[qi]) getAn(queue[qi]); // prefetch de la siguiente pista
+}
+
+function nextTrack() {
+  const t = queue[qi++];
+  if (queue.length - qi < 6) more(); // cola infinita: rellena en segundo plano
+  renderQueue();
+  return t;
+}
+
+// pide la página siguiente (o recicla) hasta conseguir pistas nuevas; nunca corta la música
+async function more() {
+  if (loading || !genre) return;
+  loading = true;
+  const tok = gTok;
+  try {
+    for (let it = 0; it < 12 && tok === gTok; it++) {
+      let tracks;
+      if (moreFlag) {
+        const r = await (await fetch(`/api/tracks?genre=${genre}&page=${page + 1}`)).json();
+        if (tok !== gTok || !r.tracks) break;
+        absorb(r); tracks = featuredOrder(shuffle(fresh(r.tracks.concat(await bcAll()))), GCFG[genre]);
+        if (tok !== gTok) break;
+      } else tracks = featuredOrder(fresh(recycle()), GCFG[genre]);
+      if (tracks.length) { mergeQueue(tracks); break; }
+    }
+  } catch (e) {}
+  loading = false;
+}
+
+function startFade(len) {
+  const other = freeDeck();
+  if (!other.track) { const t = nextTrack(); if (!t) return; load(other, t, 0); } // sin precarga: carga directa
+  fade = { from: active, to: other, t0: 0, len: len || 0, tw: Date.now() };
+  wantFade = false; manual = false;
+  other.incoming = true; // para el SYNC automático (ver poll)
+}
+
+function endFade() {
+  clearDeck(fade.from);
+  active = fade.to; fade = null; manual = false;
+  active.setVolume(master());
+  if (active.rate !== 1) active.glide = { from: active.rate, t0: Date.now() }; // suelta el pitch: rampa de 16 s hasta 1.0
+  $("now").textContent = "Sonando: " + clean(active.track.title);
+  ensurePreload(); // el deck libre vuelve a precargar la siguiente
+}
+
+function onFail(d) {
+  if (d.preload) { // la precarga falla: se descarta y se precarga la siguiente, sin afectar a lo que suena
+    if (fade && d === fade.to) { const t = nextTrack(); if (t) { load(d, t, 0, true); d.incoming = true; } else { fade = null; clearDeck(d); } }
+    else clearDeck(d);
+    return;
+  }
+  if (fade && d === fade.from) return endFade();
+  if (fade && d === fade.to) { const t = nextTrack(); if (t) { load(d, t, 0); d.incoming = true; } else { fade = null; clearDeck(d); } return; }
+  // la activa falla: el otro deck entra con un fade corto de 2 s, sin silencio largo
+  if (d === active) { startFade(2000); if (!fade) clearDeck(d); else $("now").textContent = ""; }
+}
+
+function next() {
+  if (MPV) return ctl("siguiente");
+  if (fade || switching) return;
+  if (active.track) startFade(); else { const t = nextTrack(); if (t) load(active, t, master()); }
+}
+
+function poll() {
+  if (MPV) return;
+  for (const d of Object.values(decks)) {
+    const p = d.player;
+    if (!p || !d.track) continue;
+    try {
+      if (d.track.source === "ytmusic") {
+        if (p.getCurrentTime) { d.pos = p.getCurrentTime(); d.dur = p.getDuration() || d.dur; }
+      } else if (d.track.source === "bandcamp") {
+        d.pos = p.currentTime; if (isFinite(p.duration)) d.dur = p.duration;
+      } else {
+        p.getPosition(ms => { d.pos = ms / 1000; });
+        p.getDuration(ms => d.dur = ms / 1000);
+      }
+    } catch (e) {}
+    if (playing(d)) { if (Math.abs(d.pos - d.ipNow) > 0.35) d.ipNow = d.pos; else d.ipNow += (d.pos - d.ipNow) * 0.15; }
+    else d.ipNow = d.pos;
+    if (!d.preload && !d.started && d.pos > 0.3) {
+      d.started = true;
+      if (d === active && !fade) $("now").textContent = "Sonando: " + clean(d.track.title);
+      speak(COUNTRY[d.track.country] ? `Desde ${COUNTRY[d.track.country]}, ${clean(d.track.title)}` : "Suena " + clean(d.track.title));
+      addHist(d.track);
+    }
+    if (d.preload ? (!d.ready && Date.now() - d.t0 > 15000) : (!d.started && !paused && Date.now() - d.t0 > 15000)) onFail(d);
+    // SYNC automático del entrante si ambos decks permiten tempo
+    if (d.started && d.incoming && !d.syncDone && d.anState !== "loading") {
+      d.syncDone = true;
+      const o = d === decks.A ? decks.B : decks.A;
+      if (tempoOk(d) && tempoOk(o)) { // SYNC automático solo si el BPM es compatible (razón 0.92-1.08, también x2 y /2)
+        const r = autoSyncRatio(deckBpm(o)[0] * o.rate, deckBpm(d)[0]);
+        if (r) setRate(d, r);
+      }
+    }
+  }
+  ensurePreload();
+  if (!paused && !manual && !fade && !switching && active.track && active.started && active.dur > 0 && active.dur - active.pos <= Math.max(cf(), 1) + 0.7) {
+    // con análisis, el crossfade espera al siguiente beat del deck saliente (máx. 1,2 s)
+    if (active.an && active.an.beats.length) { if (!wantFade) { wantFade = true; wantT = Date.now(); } else if (Date.now() - wantT > 1200) startFade(); }
+    else startFade();
+  }
+}
+setInterval(poll, 500);
+
+// velocidad del entrante que iguala el BPM del saliente en el SYNC automático, o null si no conviene (gemela de auto_sync_ratio)
+function autoSyncRatio(bo, bi) {
+  if (!(bo > 0) || !(bi > 0)) return null;
+  const ok = [bi, bi * 2, bi / 2].map(c => bo / c).filter(r => r >= 0.92 && r <= 1.08);
+  return ok.length ? ok.reduce((a, b) => Math.abs(b - 1) < Math.abs(a - 1) ? b : a) : null;
+}
+// tras el fade, el entrante vuelve a velocidad 1 con una rampa lineal de 16 s (pasos de 100 ms)
+setInterval(() => {
+  if (MPV) return;
+  for (const d of Object.values(decks)) {
+    const g = d.glide;
+    if (!g) continue;
+    if (!d.track) { d.glide = null; continue; }
+    const k = Math.min(1, (Date.now() - g.t0) / 16000);
+    setRate(d, g.from + (1 - g.from) * k);
+    if (k >= 1) d.glide = null;
+  }
+}, 100);
+
+setInterval(() => {
+  if (MPV || !fade || manual) return;
+  if (paused) { fade.t0 = 0; return; }
+  const to = fade.to;
+  if (to.preload) { // precargada: solo hace play al disparar la transición; si no está lista en 5 s, carga la siguiente en su lugar
+    if (to.ready) release(to);
+    else if (Date.now() - fade.tw > 5000) { const t = nextTrack(); if (t) { load(to, t, 0); to.incoming = true; } else { fade = null; clearDeck(to); } }
+    return;
+  }
+  if (to.hold || !to.started) { fade.t0 = 0; return; }
+  if (!fade.t0) fade.t0 = Date.now();
+  const len = fade.len || (cf() || 0.5) * 1000, k = Math.min(1, (Date.now() - fade.t0) / len);
+  fade.from.setVolume(master() * (1 - k));
+  fade.to.setVolume(master() * k);
+  if (k >= 1) endFade();
+}, 100);
+
+// crossfader manual: ajusta A y B, pausa la automatización hasta la siguiente pista
+$("cfd").oninput = () => {
+  if (MPV) return ctl("cruce", null, $("cfd").value / 100);
+  manual = true;
+  const x = $("cfd").value / 100, m = master();
+  decks.A.setVolume(m * (1 - x)); decks.B.setVolume(m * x);
+  if (!fade) { // mezcla manual completada: el deck entrante pasa a ser el activo
+    const o = freeDeck();
+    if (o.track && o.started && (o === decks.B ? x >= 0.99 : x <= 0.01)) {
+      const from = active; active = o; manual = false; clearDeck(from);
+      $("now").textContent = "Sonando: " + clean(active.track.title);
+    }
+    return;
+  }
+  const toB = fade.to === decks.B;
+  if (toB ? x >= 0.99 : x <= 0.01) endFade();
+  else if (toB ? x <= 0.01 : x >= 0.99) { clearDeck(fade.to); fade = null; }
+};
+
+$("next").onclick = next;
+$("pause").onclick = () => {
+  if (MPV) return ctl("pausa");
+  paused = !paused;
+  for (const d of Object.values(decks)) if (d.player && d.track && !d.preload && (paused || !d.hold)) drive(d, !paused);
+  $("pause").textContent = paused ? "Reanudar" : "Pausa";
+};
+
+function drive(d, play) {
+  try {
+    if (d.track.source === "ytmusic") play ? d.player.playVideo() : d.player.pauseVideo();
+    else if (d.track.source === "bandcamp") play ? d.player.play().catch(() => {}) : d.player.pause();
+    else play ? d.player.play() : d.player.pause();
+  } catch (e) {}
+}
+function seek(d, s) {
+  if (MPV) { ctl("seek", d.L, s); d.pos = d.ipNow = s; return; }
+  try {
+    if (d.track.source === "ytmusic") d.player.seekTo(s, true);
+    else if (d.track.source === "bandcamp") d.player.currentTime = s;
+    else d.player.seekTo(s * 1000);
+  } catch (er) {}
+  d.pos = d.ipNow = s;
+}
+// tempo: YouTube Music solo admite sus velocidades fijas; Bandcamp, rate continuo 0,5–2 (sin conservar el tono)
+function setRate(d, want) {
+  if (MPV) { ctl("tempo", d.L, Math.max(0.5, Math.min(2, want))); return; }
+  if (!d.player || !tempoOk(d)) return;
+  try {
+    let r;
+    if (d.track.source === "bandcamp") { r = Math.max(0.5, Math.min(2, want)); d.player.playbackRate = r; }
+    else {
+      r = d.player.getAvailablePlaybackRates().reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+      d.player.setPlaybackRate(r);
+    }
+    d.rate = r; $("tp" + d.L).value = Math.round((r - 1) * 100);
+  } catch (e) {}
+}
+function sync(d) {
+  if (MPV) { ctl("sync", d.L); return; }
+  const o = d === decks.A ? decks.B : decks.A, st = $("status");
+  if (!tempoOk(d)) { st.textContent = "SYNC no está disponible en SoundCloud."; return; }
+  const b = deckBpm(d)[0], ob = deckBpm(o)[0];
+  if (!o.track || !b || !ob) { st.textContent = "SYNC: hace falta conocer el BPM de ambos decks."; return; }
+  setRate(d, ob * o.rate / b);  // bandcamp: exacto; ytmusic: velocidad disponible más cercana
+  st.textContent = `SYNC deck ${d.L}: ${Math.round(b * d.rate)} BPM`;
+}
+
+for (const d of Object.values(decks)) {
+  d.wv.onclick = e => {
+    if (!d.player || !d.track || !d.dur) return;
+    const r = d.wv.getBoundingClientRect();
+    seek(d, (e.clientX - r.left) / r.width * d.dur);
+  };
+  $("play" + d.L).onclick = () => {
+    if (MPV) return ctl("play", d.L);
+    if (!d.player || !d.track) return;
+    if (d.preload) { // PLAY manual del deck precargado: mezcla a mano con el crossfader
+      if (d.ready && !fade) { manual = true; release(d); }
+      return;
+    }
+    d.hold = !d.hold;
+    if (!paused) drive(d, !d.hold);
+  };
+  // CUE estilo CDJ: en pausa fija el punto; sonando vuelve al punto y pausa
+  $("cue" + d.L).onclick = () => {
+    if (MPV) return ctl("cue", d.L);
+    if (!d.player || !d.track) return;
+    if (playing(d)) { seek(d, d.cue); d.hold = true; drive(d, false); } else d.cue = d.pos;
+  };
+  $("tp" + d.L).oninput = e => { d.glide = null; setRate(d, 1 + e.target.value / 100); }; // tocar el tempo cancela la rampa
+  $("sync" + d.L).onclick = () => { d.glide = null; sync(d); };
+  const kn = $("kn" + d.L);
+  const setTrim = v => {
+    v = Math.max(0, Math.min(150, Math.round(v))); d.trim = v / 100;
+    kn.setAttribute("aria-valuenow", v); kn.style.setProperty("--r", (-135 + v / 150 * 270) + "deg");
+    $("tv" + d.L).textContent = "TRIM " + v + " %";
+    if (MPV) ctl("trim", d.L, d.trim); else d.apply();
+  };
+  let y0 = 0, v0 = 100;
+  kn.onpointerdown = e => { y0 = e.clientY; v0 = d.trim * 100; kn.setPointerCapture(e.pointerId); };
+  kn.onpointermove = e => { if (kn.hasPointerCapture(e.pointerId)) setTrim(v0 + (y0 - e.clientY)); };
+  kn.addEventListener("wheel", e => { e.preventDefault(); setTrim(d.trim * 100 + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+  kn.onkeydown = e => {
+    const k = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[e.key];
+    if (k) { e.preventDefault(); setTrim(d.trim * 100 + k); }
+  };
+  kn.ondblclick = () => setTrim(100);
+  $("fd" + d.L).oninput = e => { d.fd = e.target.value / 100; if (MPV) ctl("fader", d.L, d.fd); else d.apply(); };
+  $("kill" + d.L).onclick = e => {
+    d.kill = !d.kill; e.currentTarget.classList.toggle("on", d.kill);
+    e.currentTarget.setAttribute("aria-pressed", d.kill);
+    if (MPV) ctl("kill", d.L, d.kill); else d.apply();
+  };
+}
+
+// --- motor mpv: órdenes al servidor y estado cada 500 ms ---
+async function ctl(accion, deck, valor, genero) {
+  try {
+    const r = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accion, deck, valor, genero }) });
+    if (!r.ok) $("status").textContent = "Error: " + ((await r.json()).error || r.status);
+  } catch (e) { $("status").textContent = "Sin conexión con el servidor."; }
+}
+async function mpvPoll() {
+  let e;
+  try { e = await (await fetch("/api/estado")).json(); } catch (er) { return; }
+  if (!e.decks) return;
+  if (e.genre && e.genre !== genre) { genre = e.genre; $("gname").textContent = GCFG[genre] ? GCFG[genre].name : genre; renderBc(); }
+  if (genre && !e.switching && /Buscando/.test($("status").textContent)) $("status").textContent = `${GCFG[genre] ? GCFG[genre].name : genre} · cola infinita (motor mpv)`;
+  paused = e.paused; $("pause").textContent = paused ? "Reanudar" : "Pausa";
+  active = decks[e.active]; manual = !!e.manual;
+  fade = e.transicion ? { from: decks[e.transicion.from], to: decks[e.transicion.to] } : null;
+  queue = e.proximas || []; qi = 0; renderQueue();
+  if (genre) $("qinfo").textContent = `∞ cola: ${e.cola} pistas · página ${e.pagina}`;
+  const idle = el => document.activeElement !== el;
+  if (idle($("vol"))) $("vol").value = e.master;
+  if (idle($("cf"))) { $("cf").value = e.crossfade; $("cfv").textContent = e.crossfade; }
+  for (const L of "AB") {
+    const d = decks[L], s = e.decks[L], tr = s.track;
+    if (!tr) {
+      if (d.track) { d.track = null; d.an = null; d.anState = "none"; d.wave = null; d.started = false; d.pos = d.dur = 0; }
+    } else if (!d.track || tid(d.track) !== tid(tr)) {
+      d.track = tr; d.wave = wave(tr.id); d.an = null; d.anState = "loading"; d.wk = null;
+      getAn(tr).then(a => {
+        if (d.track && tid(d.track) === tid(tr)) { d.an = a; d.anState = a ? "ok" : "none"; if (a) d.wave = a.wave.map(v => Math.max(0.04, v / 255)); }
+      });
+    }
+    d.pos = s.pos; d.dur = s.dur; d.vol = s.vol; d.out = s.out; d.rate = s.speed; d.hold = s.hold; d.cue = s.cue;
+    d.fd = s.fader; d.trim = s.trim; d.kill = s.kill;
+    d.preload = s.state === "ready" || (s.state === "loading" && s.pre); d.ready = s.state === "ready"; d.started = s.state === "playing";
+    if (playing(d)) { if (Math.abs(d.pos - d.ipNow) > 0.35) d.ipNow = d.pos; else d.ipNow += (d.pos - d.ipNow) * 0.15; } else d.ipNow = d.pos;
+    // los controles reflejan el estado del servidor, salvo el que el usuario esté tocando
+    if (idle($("fd" + L))) $("fd" + L).value = s.fader * 100;
+    if (idle($("tp" + L))) $("tp" + L).value = Math.round((s.speed - 1) * 100);
+    const kn = $("kn" + L), tv = Math.round(s.trim * 100);
+    kn.setAttribute("aria-valuenow", tv); kn.style.setProperty("--r", (-135 + tv / 150 * 270) + "deg"); $("tv" + L).textContent = "TRIM " + tv + " %";
+    $("kill" + L).classList.toggle("on", s.kill); $("kill" + L).setAttribute("aria-pressed", s.kill);
+  }
+}
+fetch("/api/motor").then(r => r.json()).then(j => {
+  if (j.motor !== "mpv") return;
+  MPV = true;
+  $("motor").textContent = "📱 Motor: mpv (sigue sonando con la pantalla bloqueada)";
+  $("voice").checked = false; $("voice").disabled = true; // los anuncios van a la notificación
+  setInterval(mpvPoll, 500); mpvPoll();
+}).catch(() => {});
+
+// --- audio real / simulado ---
+let actx = null, analyser = null, freq = null, stream = null, real = false;
+function setMode() { $("audio").textContent = real ? "🎧 Dejar de analizar" : "🎧 Analizar audio real"; }
+function stopReal() {
+  real = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (actx) actx.close().catch(() => {});
+  stream = actx = analyser = null; setMode();
+}
+// arranca el análisis con un MediaStream ya creado (también sirve para pruebas con un oscilador)
+window.__djTestAudio = s => {
+  try {
+    if (real) stopReal();
+    if (!s || !s.getAudioTracks().length) throw 0;
+    actx = new AudioContext(); analyser = actx.createAnalyser(); analyser.fftSize = 256;
+    actx.createMediaStreamSource(s).connect(analyser); // sin conectar al destino: evita eco
+    actx.resume().catch(() => {});
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    stream = s; real = true;
+    s.getAudioTracks()[0].onended = stopReal;
+    setMode(); return true;
+  } catch (e) { stopReal(); return false; }
+};
+$("audio").onclick = async () => {
+  if (real) return stopReal();
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, preferCurrentTab: true, selfBrowserSurface: "include", systemAudio: "include" });
+    if (!window.__djTestAudio(s)) s.getTracks().forEach(t => t.stop());
+  } catch (e) { stopReal(); }
+};
+window.__djState = () => ({ mode: real ? "real" : anMode ? "analisis" : "simulado", beats, vuA: +decks.A.mv.toFixed(3), vuB: +decks.B.mv.toFixed(3), ledMax: Math.min(1, Math.max(...bars)),
+  analysisA: decks.A.anState, analysisB: decks.B.anState, bpmA: decks.A.an ? decks.A.an.bpm : 0, bpmB: decks.B.an ? decks.B.an.bpm : 0,
+  deckStateA: deckState(decks.A), deckStateB: deckState(decks.B),
+  nextTitle: [decks.A, decks.B].filter(d => d.preload && d.track).map(d => d.track.title)[0] || "" });
+
+// --- animación: pared de onda, vúmetros, jogs, ondas ---
+const N = 32, bars = new Float32Array(N), target = new Float32Array(N);
+const idx = Array.from({ length: N }, (_, i) => Math.min(127, Math.floor(Math.pow(i / N, 1.6) * 100) + 1));
+const wall = $("wall"), wg = wall.getContext("2d");
+function resize() { const r = devicePixelRatio || 1; wall.width = wall.clientWidth * r; wall.height = wall.clientHeight * r; }
+addEventListener("resize", resize); resize();
+let last = 0, lastBeat = 0, lastUI = 0, pulse = 0, sn = 0.5, hist = [], beats = 0, anMode = false;
+const playing = d => d.track && d.started && !paused && !d.hold;
+
+function beat(t) {
+  lastBeat = t; pulse = 1; beats++; // el brillo del cabezal de la pared usa `pulse`
+}
+
+// --- pared: onda completa del deck más fuerte, estilo SoundCloud ---
+let wallHover = null, wallDrag = false, wallSeekT = 0;
+function wallDeck() {
+  const c = [decks.A, decks.B].filter(d => d.track && !d.preload);
+  return c.length ? c.reduce((a, b) => b.out > a.out ? b : a, c.includes(active) ? active : c[0]) : null;
+}
+function wallSeek(e) {
+  const d = wallDeck(); if (!d || !d.dur) return;
+  const r = wall.getBoundingClientRect();
+  seek(d, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d.dur);
+}
+wall.onpointerdown = e => { wallDrag = true; wall.setPointerCapture(e.pointerId); wallSeek(e); };
+wall.onpointermove = e => {
+  wallHover = e.clientX - wall.getBoundingClientRect().left;
+  if (wallDrag && Date.now() - wallSeekT > 200) { wallSeekT = Date.now(); wallSeek(e); }
+};
+wall.onpointerup = e => { if (wallDrag) { wallDrag = false; wallSeek(e); } };
+wall.onpointerleave = () => { wallHover = null; };
+wall.onkeydown = e => {
+  const d = wallDeck(), k = { ArrowRight: 5, ArrowLeft: -5 }[e.key];
+  if (d && d.dur && k) { e.preventDefault(); seek(d, Math.max(0, Math.min(d.dur, d.pos + k))); }
+};
+function drawWall(d) {
+  const W = wall.width, H = wall.height, dpr = W / (wall.clientWidth || W) || 1;
+  wg.clearRect(0, 0, W, H);
+  if (!d) return;
+  const an = d.an, bw = 3 * dpr, step = 4 * dpr, nb = Math.max(1, Math.floor(W / step)), key = (an ? "a" : "p") + nb + d.track.id;
+  if (d.wk !== key) { // remuestrea rms (o la pseudo-onda) a las barras que caben, normalizado al máximo
+    const src = an ? an.rms : d.wave, n = src.length, arr = new Float32Array(nb);
+    for (let i = 0; i < nb; i++) {
+      const a = Math.floor(i * n / nb), b = Math.max(a + 1, Math.floor((i + 1) * n / nb)); let s = 0;
+      for (let j = a; j < b && j < n; j++) s += an ? src[j] / 255 : src[j];
+      arr[i] = s / (b - a);
+    }
+    const mx = Math.max(...arr, 1e-6);
+    d.warr = arr.map(v => v / mx); d.wk = key;
+  }
+  const dur = d.dur || (an && an.duration) || 0, px = dur ? Math.min(1, d.ipNow / dur) * W : 0;
+  const hov = wallHover != null ? wallHover * dpr : null, base = H * 0.7, maxH = H * 0.62, a0 = an ? 1 : 0.5;
+  const cur = an ? an.rms[Math.min(an.rms.length - 1, Math.floor(d.ipNow * an.fps))] / 255 : 0;
+  for (let i = 0; i < nb; i++) {
+    const x = i * step, cx = x + bw / 2, hue = 180 + cx / W * 170, played = cx <= px;
+    const h = Math.max(0.05, d.warr[i]) * maxH * (played ? 1 + 0.15 * cur : 1);
+    wg.fillStyle = played ? `hsla(${hue},100%,55%,${a0})`
+      : hov != null && hov > px && cx <= hov ? `hsla(${hue},65%,45%,${a0})` : `hsla(${hue},30%,35%,${0.6 * a0})`;
+    wg.fillRect(x, base - h, bw, h);
+    wg.globalAlpha = 0.35; wg.fillRect(x, base + dpr, bw, h * 0.3); wg.globalAlpha = 1; // reflejo
+  }
+  wg.save(); // cabezal con brillo en cada beat
+  wg.shadowColor = "#fff"; wg.shadowBlur = (4 + (reduce ? 0 : 24 * pulse)) * dpr;
+  wg.fillStyle = "#fff"; wg.fillRect(px - dpr, H * 0.06, 2 * dpr, H * 0.88);
+  wg.restore();
+  if (!an) { wg.fillStyle = "rgba(255,255,255,.7)"; wg.font = `${12 * dpr}px system-ui`; wg.textAlign = "right"; wg.fillText("analizando…", W - 12 * dpr, 20 * dpr); }
+}
+
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
+  const A = decks.A, B = decks.B, anyPlay = playing(A) || playing(B);
+  for (const d of [A, B]) { d.ipPrev = d.ipNow; d.ipNow = playing(d) ? Math.min(d.dur || 1e9, d.ipNow + dt * d.rate) : d.pos; }
+  if (wantFade && !fade && active.an && crossed(active.an.beats, active.ipPrev, active.ipNow)) startFade();
+  const anD = [A, B].filter(d => playing(d) && d.an);
+  anMode = anD.length > 0;
+  let mixL = 0;
+  if (real && analyser) {
+    analyser.getByteFrequencyData(freq);
+    let s = 0; for (let i = 0; i < freq.length; i++) s += freq[i];
+    mixL = Math.min(1, s / freq.length / 255 * 2.2);
+    for (let i = 0; i < N; i++) target[i] = freq[idx[i]] / 255;
+    const bass = (freq[0] + freq[1] + freq[2] + freq[3]) / 4;
+    const avg = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : 0;
+    hist.push(bass); if (hist.length > 43) hist.shift();
+    if (bass > 1.4 * avg && avg > 8 && t - lastBeat > 250) beat(t);
+  } else if (anD.length) {
+    // análisis real: bandas del frame actual de cada deck, ponderadas por su volumen final
+    target.fill(0);
+    for (const d of anD) {
+      const fi = Math.min(d.an.rms.length - 1, Math.floor(d.ipNow * d.an.fps)), w = d.out / 100;
+      for (let i = 0; i < N; i++) target[i] = Math.min(1, target[i] + d.an.bands[fi * 32 + i] / 255 * w);
+      mixL = Math.min(1, mixL + d.an.rms[fi] / 255 * w);
+    }
+    const loud = A.out >= B.out ? A : B;
+    if (anD.includes(loud) && crossed(loud.an.beats, loud.ipPrev, loud.ipNow)) beat(t);
+  } else {
+    sn += (Math.random() - sn) * 0.1;
+    if (anyPlay) {
+      if (t - lastBeat >= 60000 / (deckBpm(active)[0] || 120)) beat(t);
+      mixL = Math.min(1, ((playing(A) ? A.out : 0) + (playing(B) ? B.out : 0)) / 100 * (0.55 + 0.3 * sn + 0.3 * pulse));
+    }
+    for (let i = 0; i < N; i++) target[i] = mixL * (0.15 + 0.85 * Math.random()) * (1 - 0.6 * i / N) * (1 + (i < N / 4 ? pulse * 0.5 : 0));
+  }
+  pulse *= 0.9;
+
+  // pared: onda completa del deck más fuerte (bars sigue suavizándose para __djState)
+  for (let i = 0; i < N; i++) bars[i] += (target[i] - bars[i]) * 0.35;
+  drawWall(wallDeck());
+
+  // vúmetros, faders, jogs
+  for (const d of [A, B]) {
+    const on = playing(d);
+    const lvl = on ? Math.min(1, real ? mixL * d.out / 100 * 1.6 : d.an ? d.an.rms[Math.min(d.an.rms.length - 1, Math.floor(d.ipNow * d.an.fps))] / 255 * d.out / 100 * 1.5 : d.out / 100 * (0.5 + 0.35 * sn + 0.3 * pulse + 0.1 * Math.random())) : 0;
+    d.mv = Math.max(lvl, d.mv * 0.85);
+    const n = Math.round(d.mv * 12);
+    if (n !== d.lit) { d.leds.forEach((l, i) => l.classList.toggle("on", i < n)); d.lit = n; }
+    if (on && !reduce) d.ang = (d.ang + 198 * dt) % 360;
+    $("jog" + d.L).style.transform = `rotate(${d.ang}deg)`;
+    $("jog" + d.L).classList.toggle("on", !!on);
+  }
+
+  // crossfader animado
+  if (!manual) {
+    const sum = A.vol + B.vol;
+    const x = !fade ? (active === B ? 1 : 0) : sum > 0 ? B.vol / sum : 0.5;
+    $("cfd").value = x * 100;
+  }
+
+  // UI de texto/ondas (4 veces por segundo)
+  if (t - lastUI > 250) {
+    lastUI = t;
+    // captura de pestaña: si ya no hay pista de audio viva, vuelve al análisis o al modo simulado
+    if (real && (!stream || !stream.getAudioTracks().some(a => a.readyState === "live"))) stopReal();
+    $("amode").textContent = real ? "Audio: real" : anD.length ? "Audio: real (análisis)"
+      : (A.anState === "loading" || B.anState === "loading") ? "Audio: analizando…" : "Audio: simulado";
+    const wd = wallDeck();
+    $("wtL").textContent = wd ? fmt(wd.ipNow) : "0:00";
+    $("wtR").textContent = wd && wd.dur ? "-" + fmt(wd.dur - wd.ipNow) : "-0:00";
+    $("wmeta").textContent = wd ? (clean(wd.track.title) + " — " + (wd.track.uploader || "") + " " + flag(wd.track)).trim() : "";
+    wall.setAttribute("aria-valuemax", wd ? Math.round(wd.dur) : 0);
+    wall.setAttribute("aria-valuenow", wd ? Math.round(wd.ipNow) : 0);
+    $("trans").textContent = fade ? `Transición ${fade.from.L} → ${fade.to.L}` : "";
+    const air = A.vol > B.vol ? A : B.vol > A.vol ? B : active;
+    for (const d of [A, B]) {
+      const L = d.L, tr = d.track, [bpm, approx] = deckBpm(d);
+      $("ti" + L).textContent = tr ? (clean(tr.title) + " " + flag(tr)).trim() : "—";
+      $("src" + L).textContent = tr ? { soundcloud: "SoundCloud", ytmusic: "YouTube Music", bandcamp: "Bandcamp" }[tr.source] : "";
+      $("bpm" + L).textContent = bpm ? (approx ? "≈" : "") + Math.round(bpm * d.rate) + " BPM" : "—";
+      $("tm" + L).textContent = d.preload ? (d.ready ? "CUE · lista" : "cargando…")
+        : d.dur ? `${fmt(d.ipNow)} / -${fmt(d.dur - d.ipNow)}` : "0:00 / -0:00";
+      $("play" + L).classList.toggle("on", !!playing(d));
+      $("play" + L).classList.toggle("blink", !!(tr && !playing(d) && (d.hold || paused || d.preload)));
+      $("cue" + L).classList.toggle("on", !!(tr && d.started && !playing(d) && Math.abs(d.pos - d.cue) < 0.6));
+      const tOk = tempoOk(d), tp = $("tp" + L), pc = Math.round((d.rate - 1) * 100);
+      tp.disabled = !tOk; $("sync" + L).disabled = !tOk;
+      tp.title = tp.ariaLabel = tr && !tOk ? "SoundCloud no permite cambiar el tempo" : "Tempo del deck " + L;
+      $("tpv" + L).textContent = (pc > 0 ? "+" : "") + pc + " %";
+      $("air" + L).classList.toggle("on", air === d && !!playing(d));
+      const g = d.wv.getContext("2d"), w = d.wv.width, h = d.wv.height;
+      g.clearRect(0, 0, w, h);
+      if (d.wave) {
+        const n = d.wave.length, p = d.dur ? Math.min(1, d.ipNow / d.dur) : 0, bw = w / n;
+        for (let i = 0; i < n; i++) {
+          g.fillStyle = i / n < p ? "#f0f" : "#0aa";
+          const bh = d.wave[i] * h; g.fillRect(i * bw + (bw > 3 ? 1 : 0), (h - bh) / 2, Math.max(1, bw > 3 ? bw - 2 : bw - 0.3), bh);
+        }
+        g.fillStyle = "#fff"; g.fillRect(p * w - 1, 0, 2, h);
+        if (d.dur) { const cx = Math.min(1, d.cue / d.dur) * w; g.fillStyle = "#fa0"; g.fillRect(cx - 1, 0, 2, h); g.fillRect(cx - 5, 0, 10, 5); }      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+async function pick(key, name, btn) {
+  document.querySelectorAll("#genres button").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  if (MPV) { // el servidor cambia de género; antes se le envían las cajas de Bandcamp de ese género
+    genre = key; gname = name; $("gname").textContent = name; renderBc(); $("gpanel").hidden = true;
+    $("status").textContent = "Buscando pistas…";
+    await ctl("bandcamp", null, bcUrls(), key);
+    await ctl("genero", null, key);
+    $("pause").textContent = "Pausa";
+    return;
+  }
+  const tok = ++gTok;
+  genre = key; gname = name; fade = null; wantFade = false; switching = true; queue = []; qi = 0; page = 0; moreFlag = true; loading = false; manual = false;
+  $("gname").textContent = name;
+  renderBc();
+  $("gpanel").hidden = true;
+  $("now").textContent = ""; $("queue").innerHTML = "";
+  $("status").textContent = "Buscando pistas…";
+  speak("Sesión de " + name);
+  const fo = fadeOutDecks(); // lo que suena baja con un fade corto mientras se buscan las pistas nuevas
+  try {
+    const r = await (await fetch("/api/tracks?genre=" + key)).json();
+    if (tok !== gTok) return;
+    if (r.tracks) absorb(r);
+    const first = featuredOrder(shuffle(fresh((r.tracks || []).concat(await bcAll()))), GCFG[key]);
+    await fo;
+    if (tok !== gTok) return;
+    clearDeck(decks.A); clearDeck(decks.B); active = decks.A; switching = false;
+    paused = false; $("pause").textContent = "Pausa";
+    mergeQueue(first); // mezcla con lo que haya entrado en la cola entretanto
+    if (!queue.length) await more(); // todo ya reproducido: página siguiente o reciclado
+    if (tok !== gTok) return;
+    if (!queue.length) { $("status").textContent = "No se encontraron pistas para este género. Prueba de nuevo o elige otro."; return; }
+    $("status").textContent = `${name} · cola infinita`;
+    load(active, nextTrack(), master());
+    ensurePreload();
+  } catch (e) { if (tok === gTok) { switching = false; $("status").textContent = "Error al buscar pistas. ¿Está el servidor activo?"; } }
+}
+
+async function fadeOutDecks() {
+  const ds = [decks.A, decks.B].filter(d => d.track && d.started), v0 = ds.map(d => d.vol);
+  for (let i = 1; i <= 8; i++) {
+    await new Promise(r => setTimeout(r, 100));
+    ds.forEach((d, j) => d.setVolume(v0[j] * (1 - i / 8)));
+  }
+}
+
+// el <details> de Géneros alterna el panel (que vive fuera para ocupar todo el ancho)
+$("gpanel0").ontoggle = () => { $("gpanel").hidden = !$("gpanel0").open; };
+fetch("/api/genres").then(r => r.json()).then(g => {
+  for (const [sec, items] of Object.entries(g)) {
+    const div = document.createElement("div"); div.className = "sec";
+    div.innerHTML = `<h3>${sec}</h3>`;
+    for (const [key, cfg] of Object.entries(items)) {
+      GCFG[key] = cfg;
+      const b = document.createElement("button"); b.textContent = cfg.name;
+      b.setAttribute("aria-label", "Género " + cfg.name);
+      b.onclick = () => { pick(key, cfg.name, b); $("gpanel0").open = false; };
+      div.appendChild(b);
+    }
+    $("genres").appendChild(div);
+  }
+  $("gpanel0").open = true;
+});
+</script>
+</body>
+</html>

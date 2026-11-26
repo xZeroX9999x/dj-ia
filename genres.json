@@ -1,0 +1,1713 @@
+{
+  "Hard Dance": {
+    "hardstyle": {
+      "name": "Hardstyle",
+      "include": [
+        "hardstyle"
+      ],
+      "exclude": [
+        "rawstyle",
+        "raw hardstyle",
+        "xtra raw",
+        "uptempo",
+        "frenchcore",
+        "euphoric",
+        "hardcore",
+        "jumpstyle"
+      ],
+      "queries": [
+        "hardstyle",
+        "hardstyle 2025",
+        "hardstyle official"
+      ],
+      "artists": [
+        "Headhunterz",
+        "Wildstylez",
+        "Brennan Heart",
+        "Coone",
+        "Zatox",
+        "Atmozfears",
+        "Hard Driver",
+        "Da Tweekaz"
+      ]
+    },
+    "rawstyle": {
+      "name": "Rawstyle",
+      "include": [
+        "rawstyle",
+        "raw hardstyle",
+        "xtra raw"
+      ],
+      "exclude": [
+        "euphoric",
+        "uptempo",
+        "frenchcore"
+      ],
+      "queries": [
+        "rawstyle",
+        "rawstyle 2025",
+        "rawstyle official"
+      ],
+      "artists": [
+        "Warface",
+        "Rejecta",
+        "Anderex",
+        "Act of Rage",
+        "Sub Sonik",
+        "Vertile",
+        "Rooler",
+        "Rebelion"
+      ]
+    },
+    "euphoric": {
+      "name": "Euphoric Hardstyle",
+      "include": [
+        "euphoric"
+      ],
+      "exclude": [
+        "rawstyle",
+        "raw hardstyle",
+        "xtra raw",
+        "uptempo",
+        "frenchcore",
+        "hardcore"
+      ],
+      "queries": [
+        "euphoric hardstyle",
+        "euphoric hardstyle 2025",
+        "euphoric hardstyle official"
+      ],
+      "artists": [
+        "Harris & Ford",
+        "Devin Wild",
+        "Max Enforcer",
+        "Dual Damage",
+        "Toneshifterz",
+        "Sound Rush",
+        "D-Block & S-te-Fan"
+      ]
+    },
+    "hardcore": {
+      "name": "Hardcore / Gabber",
+      "include": [
+        "hardcore",
+        "gabber"
+      ],
+      "exclude": [
+        "punk",
+        "metalcore",
+        "post-hardcore",
+        "post hardcore",
+        "beatdown",
+        "uptempo",
+        "frenchcore",
+        "happy hardcore",
+        "happyhardcore",
+        "terror",
+        "industrial"
+      ],
+      "queries": [
+        "gabber hardcore",
+        "early hardcore gabber",
+        "mainstream hardcore",
+        "hardcore gabber 2025"
+      ],
+      "artists": [
+        "Neophyte",
+        "Tha Playah",
+        "DJ Mad Dog",
+        "The Prophet",
+        "Evil Activities",
+        "Rotterdam Terror Corps",
+        "Paul Elstak",
+        "Lenny Dee",
+        "Angerfist",
+        "Miss K8"
+      ]
+    },
+    "uptempo": {
+      "name": "Uptempo Hardcore",
+      "include": [
+        "uptempo"
+      ],
+      "exclude": [
+        "frenchcore",
+        "hardstyle",
+        "terror",
+        "industrial",
+        "happy hardcore",
+        "happyhardcore"
+      ],
+      "queries": [
+        "uptempo hardcore",
+        "uptempo hardcore 2025",
+        "uptempo official"
+      ],
+      "artists": [
+        "Dither",
+        "Spitnoise",
+        "Major Conspiracy",
+        "Barber",
+        "Cryex",
+        "Juliex"
+      ]
+    },
+    "frenchcore": {
+      "name": "Frenchcore",
+      "include": [
+        "frenchcore"
+      ],
+      "exclude": [
+        "uptempo",
+        "hardstyle",
+        "terror",
+        "industrial",
+        "happy hardcore",
+        "happyhardcore"
+      ],
+      "queries": [
+        "frenchcore",
+        "frenchcore 2025",
+        "frenchcore official"
+      ],
+      "artists": [
+        "Sefa",
+        "Dr. Peacock",
+        "Billx",
+        "Dimitri K",
+        "The Sickest Squad",
+        "Radium"
+      ]
+    },
+    "terror": {
+      "name": "Terrorcore",
+      "include": [
+        "terrorcore",
+        "terror core",
+        "terror hardcore"
+      ],
+      "exclude": [
+        "uptempo",
+        "frenchcore",
+        "hardstyle",
+        "happy hardcore",
+        "happyhardcore",
+        "metal",
+        "thrashcore",
+        "punk"
+      ],
+      "queries": [
+        "terrorcore",
+        "terrorcore 2025",
+        "terror hardcore"
+      ],
+      "artists": [
+        "Drokz",
+        "Noisekick",
+        "Sihk",
+        "Partyraiser"
+      ]
+    },
+    "industrial": {
+      "name": "Industrial Hardcore",
+      "include": [
+        "industrial hardcore",
+        "industrial"
+      ],
+      "exclude": [
+        "metal",
+        "punk",
+        "uptempo",
+        "frenchcore",
+        "hardstyle",
+        "happy hardcore",
+        "happyhardcore"
+      ],
+      "queries": [
+        "industrial hardcore",
+        "industrial hardcore 2025",
+        "industrial hardcore official"
+      ],
+      "artists": [
+        "Meccano Twins",
+        "Mindustries",
+        "The Outside Agency",
+        "Tieum",
+        "Hellsystem",
+        "Ophidian"
+      ]
+    },
+    "happyhardcore": {
+      "name": "Happy Hardcore",
+      "include": [
+        "happy hardcore",
+        "happyhardcore"
+      ],
+      "exclude": [
+        "uptempo",
+        "frenchcore",
+        "terror",
+        "industrial",
+        "hardstyle",
+        "punk"
+      ],
+      "queries": [
+        "happy hardcore",
+        "happy hardcore 2025",
+        "happyhardcore anthem"
+      ],
+      "artists": [
+        "Darren Styles",
+        "Gammer",
+        "Hixxy",
+        "Scott Brown",
+        "Dougal",
+        "Sharkey"
+      ]
+    },
+    "jumpstyle": {
+      "name": "Jumpstyle",
+      "include": [
+        "jumpstyle"
+      ],
+      "exclude": [
+        "hardstyle",
+        "rawstyle",
+        "uptempo",
+        "frenchcore",
+        "hardcore"
+      ],
+      "queries": [
+        "jumpstyle",
+        "jumpstyle 2025",
+        "jumpstyle official"
+      ],
+      "artists": [
+        "Patrick Jumpen",
+        "Jeckyll & Hyde",
+        "Vladimir Gorodov",
+        "Dj Fabian"
+      ]
+    },
+    "hardtechno": {
+      "name": "Hard Techno",
+      "include": [
+        "hard techno",
+        "hardtechno"
+      ],
+      "exclude": [
+        "hardstyle",
+        "hard trance",
+        "hardcore",
+        "uptempo",
+        "frenchcore"
+      ],
+      "queries": [
+        "hard techno",
+        "hard techno 2025",
+        "hard techno official"
+      ],
+      "artists": [
+        "Sara Landry",
+        "Nico Moreno",
+        "I Hate Models",
+        "Indira Paganotto",
+        "Dyen",
+        "Mha Iri"
+      ]
+    }
+  },
+  "EDM": {
+    "bigroom": {
+      "name": "Big Room",
+      "include": [
+        "big room",
+        "bigroom"
+      ],
+      "exclude": [
+        "future house",
+        "electro house",
+        "progressive house",
+        "hardstyle"
+      ],
+      "queries": [
+        "big room",
+        "big room 2025",
+        "bigroom official"
+      ],
+      "artists": [
+        "Hardwell",
+        "Blasterjaxx",
+        "W&W",
+        "Dimitri Vegas & Like Mike",
+        "Nicky Romero",
+        "Showtek",
+        "Martin Garrix"
+      ]
+    },
+    "electrohouse": {
+      "name": "Electro House",
+      "include": [
+        "electro house",
+        "electrohouse"
+      ],
+      "exclude": [
+        "big room",
+        "bigroom",
+        "future house",
+        "progressive house"
+      ],
+      "queries": [
+        "electro house",
+        "electro house 2025",
+        "electro house official"
+      ],
+      "artists": [
+        "Zedd",
+        "Afrojack",
+        "Steve Aoki",
+        "Knife Party",
+        "Dada Life",
+        "Deniz Koyu",
+        "Wolfgang Gartner"
+      ]
+    },
+    "progressivehouse": {
+      "name": "Progressive House",
+      "include": [
+        "progressive house"
+      ],
+      "exclude": [
+        "electro house",
+        "big room",
+        "bigroom",
+        "future house",
+        "trance"
+      ],
+      "queries": [
+        "progressive house",
+        "progressive house 2025",
+        "progressive house official"
+      ],
+      "artists": [
+        "Eric Prydz",
+        "Deadmau5",
+        "Swedish House Mafia",
+        "Axwell",
+        "Third Party",
+        "Tinlicker"
+      ]
+    },
+    "futurehouse": {
+      "name": "Future House",
+      "include": [
+        "future house"
+      ],
+      "exclude": [
+        "big room",
+        "bigroom",
+        "electro house",
+        "progressive house"
+      ],
+      "queries": [
+        "future house",
+        "future house 2025",
+        "future house official"
+      ],
+      "artists": [
+        "Tchami",
+        "Oliver Heldens",
+        "Don Diablo",
+        "Mesto",
+        "Curbi",
+        "Mike Williams"
+      ]
+    },
+    "dubstep": {
+      "name": "Dubstep",
+      "include": [
+        "dubstep"
+      ],
+      "exclude": [
+        "riddim",
+        "melodic",
+        "drum and bass",
+        "drumstep"
+      ],
+      "queries": [
+        "dubstep",
+        "dubstep 2025",
+        "dubstep official"
+      ],
+      "artists": [
+        "Excision",
+        "Skrillex",
+        "Flux Pavilion",
+        "Datsik",
+        "Bassnectar",
+        "Virtual Riot",
+        "Zomboy"
+      ]
+    },
+    "riddim": {
+      "name": "Riddim",
+      "include": [
+        "riddim"
+      ],
+      "exclude": [
+        "melodic dubstep",
+        "drum and bass",
+        "trap"
+      ],
+      "queries": [
+        "riddim",
+        "riddim 2025",
+        "riddim dubstep official"
+      ],
+      "artists": [
+        "Subtronics",
+        "Marauda",
+        "Dubloadz",
+        "Hairitage",
+        "Barely Alive",
+        "Squnto"
+      ]
+    },
+    "drumandbass": {
+      "name": "Drum & Bass",
+      "include": [
+        "drum and bass",
+        "drum & bass",
+        "drumandbass",
+        "drum n bass",
+        "dnb",
+        "d&b"
+      ],
+      "exclude": [
+        "dubstep",
+        "riddim",
+        "trap",
+        "hardstyle"
+      ],
+      "queries": [
+        "drum and bass",
+        "drum and bass 2025",
+        "dnb official"
+      ],
+      "artists": [
+        "Pendulum",
+        "Sub Focus",
+        "Chase & Status",
+        "Andy C",
+        "Noisia",
+        "Netsky",
+        "High Contrast",
+        "Wilkinson"
+      ]
+    },
+    "edmtrap": {
+      "name": "EDM Trap",
+      "include": [
+        "trap"
+      ],
+      "exclude": [
+        "trap metal",
+        "dubstep",
+        "riddim",
+        "hardstyle",
+        "trance",
+        "drill"
+      ],
+      "queries": [
+        "edm trap",
+        "edm trap 2025",
+        "festival trap official"
+      ],
+      "artists": [
+        "RL Grime",
+        "Baauer",
+        "Flosstradamus",
+        "TroyBoi",
+        "Yellow Claw",
+        "Hucci"
+      ]
+    },
+    "melodicdubstep": {
+      "name": "Melodic Dubstep",
+      "include": [
+        "melodic dubstep"
+      ],
+      "exclude": [
+        "riddim",
+        "brostep",
+        "drum and bass"
+      ],
+      "queries": [
+        "melodic dubstep",
+        "melodic dubstep 2025",
+        "melodic dubstep official"
+      ],
+      "artists": [
+        "Seven Lions",
+        "Illenium",
+        "Said the Sky",
+        "Dabin",
+        "Crystal Skies",
+        "Last Heroes"
+      ]
+    },
+    "techhouse": {
+      "name": "Tech House",
+      "include": [
+        "tech house"
+      ],
+      "exclude": [
+        "progressive house",
+        "future house",
+        "big room",
+        "bigroom",
+        "electro house"
+      ],
+      "queries": [
+        "tech house",
+        "tech house 2025",
+        "tech house official"
+      ],
+      "artists": [
+        "Chris Lake",
+        "Dom Dolla",
+        "John Summit",
+        "Biscits",
+        "Mau P",
+        "Hot Since 82"
+      ]
+    }
+  },
+  "Trance": {
+    "uplifting": {
+      "name": "Uplifting Trance",
+      "include": [
+        "uplifting"
+      ],
+      "exclude": [
+        "psy",
+        "hard trance",
+        "goa",
+        "progressive trance",
+        "tech trance"
+      ],
+      "queries": [
+        "uplifting trance",
+        "uplifting trance 2025",
+        "uplifting trance official"
+      ],
+      "artists": [
+        "Aly & Fila",
+        "Gareth Emery",
+        "Super8 & Tab",
+        "Bryan Kearney",
+        "Giuseppe Ottaviani",
+        "Andrew Rayel",
+        "Factor B"
+      ]
+    },
+    "progressivetrance": {
+      "name": "Progressive Trance",
+      "include": [
+        "progressive trance"
+      ],
+      "exclude": [
+        "psy",
+        "hard trance",
+        "uplifting",
+        "goa",
+        "progressive house"
+      ],
+      "queries": [
+        "progressive trance",
+        "progressive trance 2025",
+        "progressive trance official"
+      ],
+      "artists": [
+        "Orjan Nilsen",
+        "Solarstone",
+        "Gabriel & Dresden",
+        "Sunny Lax",
+        "Paul van Dyk",
+        "Ilan Bluestone"
+      ]
+    },
+    "psytrance": {
+      "name": "Psytrance",
+      "include": [
+        "psytrance",
+        "psy trance",
+        "psy-trance"
+      ],
+      "exclude": [
+        "hard trance",
+        "uplifting",
+        "progressive trance",
+        "goa trance",
+        "goatrance"
+      ],
+      "queries": [
+        "psytrance",
+        "psytrance 2025",
+        "psytrance official"
+      ],
+      "artists": [
+        "Infected Mushroom",
+        "Astrix",
+        "Vini Vici",
+        "Ace Ventura",
+        "Ajja",
+        "Captain Hook",
+        "Liquid Soul",
+        "Blastoyz"
+      ]
+    },
+    "goatrance": {
+      "name": "Goa Trance",
+      "include": [
+        "goa trance",
+        "goatrance"
+      ],
+      "exclude": [
+        "hard trance",
+        "uplifting",
+        "progressive trance"
+      ],
+      "queries": [
+        "goa trance",
+        "goa trance classics",
+        "goatrance official"
+      ],
+      "artists": [
+        "Hallucinogen",
+        "Astral Projection",
+        "Juno Reactor",
+        "Etnica",
+        "Total Eclipse",
+        "Goa Gil"
+      ]
+    },
+    "vocaltrance": {
+      "name": "Vocal Trance",
+      "include": [
+        "vocal trance"
+      ],
+      "exclude": [
+        "psy",
+        "hard trance",
+        "goa"
+      ],
+      "queries": [
+        "vocal trance",
+        "vocal trance 2025",
+        "vocal trance official"
+      ],
+      "artists": [
+        "Above & Beyond",
+        "Markus Schulz",
+        "Cosmic Gate",
+        "Dash Berlin",
+        "Emma Hewitt",
+        "Susana"
+      ]
+    },
+    "techtrance": {
+      "name": "Tech Trance",
+      "include": [
+        "tech trance",
+        "techtrance"
+      ],
+      "exclude": [
+        "psy",
+        "hard trance",
+        "uplifting",
+        "goa"
+      ],
+      "queries": [
+        "tech trance",
+        "tech trance 2025",
+        "tech trance official"
+      ],
+      "artists": [
+        "Marco V",
+        "Mauro Picotto",
+        "Simon Patterson",
+        "Sean Tyas",
+        "Will Atkinson",
+        "Indecent Noise"
+      ]
+    },
+    "hardtrance": {
+      "name": "Hard Trance",
+      "include": [
+        "hard trance",
+        "hardtrance"
+      ],
+      "exclude": [
+        "psy",
+        "uplifting",
+        "hardstyle",
+        "hard techno",
+        "goa"
+      ],
+      "queries": [
+        "hard trance",
+        "hard trance 2025",
+        "hard trance official"
+      ],
+      "artists": [
+        "Kai Tracid",
+        "DJ Scot Project",
+        "Yoji Biomehanika",
+        "Lab4",
+        "Nick Sentience",
+        "Rocco Caine",
+        "Andy Whitby"
+      ]
+    }
+  },
+  "Rock/Metal": {
+    "numetal": {
+      "name": "Nu Metal",
+      "include": [
+        "nu metal",
+        "nu-metal",
+        "numetal"
+      ],
+      "exclude": [
+        "metalcore",
+        "deathcore",
+        "djent"
+      ],
+      "queries": [
+        "nu metal",
+        "nu metal official",
+        "nu metal classics"
+      ],
+      "artists": [
+        "Korn",
+        "Slipknot",
+        "Limp Bizkit",
+        "Linkin Park",
+        "Deftones",
+        "System of a Down",
+        "Papa Roach",
+        "Disturbed",
+        "Static-X",
+        "Mudvayne"
+      ]
+    },
+    "hardcorepunk": {
+      "name": "Hardcore Punk",
+      "include": [
+        "hardcore punk",
+        "beatdown"
+      ],
+      "exclude": [
+        "gabber",
+        "hardstyle",
+        "uptempo",
+        "frenchcore",
+        "happy hardcore",
+        "metalcore",
+        "post-hardcore",
+        "edm",
+        "rave"
+      ],
+      "queries": [
+        "hardcore punk",
+        "beatdown hardcore",
+        "hardcore punk official"
+      ],
+      "artists": [
+        "Madball",
+        "Agnostic Front",
+        "Sick of It All",
+        "Cro-Mags",
+        "Gorilla Biscuits",
+        "Bad Brains",
+        "Minor Threat",
+        "Youth of Today"
+      ]
+    },
+    "metalcore": {
+      "name": "Metalcore",
+      "include": [
+        "metalcore"
+      ],
+      "exclude": [
+        "deathcore",
+        "post-hardcore",
+        "post hardcore"
+      ],
+      "queries": [
+        "metalcore",
+        "metalcore 2025",
+        "metalcore official"
+      ],
+      "artists": [
+        "Killswitch Engage",
+        "As I Lay Dying",
+        "Bullet for My Valentine",
+        "Trivium",
+        "All That Remains",
+        "Parkway Drive",
+        "August Burns Red",
+        "Unearth"
+      ]
+    },
+    "deathcore": {
+      "name": "Deathcore",
+      "include": [
+        "deathcore"
+      ],
+      "exclude": [
+        "metalcore"
+      ],
+      "queries": [
+        "deathcore",
+        "deathcore 2025",
+        "deathcore official"
+      ],
+      "artists": [
+        "Whitechapel",
+        "Suicide Silence",
+        "Carnifex",
+        "Thy Art Is Murder",
+        "Chelsea Grin",
+        "Lorna Shore",
+        "Job for a Cowboy"
+      ]
+    },
+    "grindcore": {
+      "name": "Grindcore",
+      "include": [
+        "grindcore"
+      ],
+      "exclude": [
+        "deathcore",
+        "metalcore"
+      ],
+      "queries": [
+        "grindcore",
+        "grindcore official",
+        "grindcore band"
+      ],
+      "artists": [
+        "Napalm Death",
+        "Carcass",
+        "Brutal Truth",
+        "Terrorizer",
+        "Pig Destroyer",
+        "Nasum",
+        "Agoraphobic Nosebleed"
+      ]
+    },
+    "progmetal": {
+      "name": "Metal Progresivo",
+      "include": [
+        "progressive metal",
+        "prog metal"
+      ],
+      "exclude": [
+        "deathcore",
+        "metalcore",
+        "power metal"
+      ],
+      "queries": [
+        "progressive metal",
+        "prog metal official",
+        "progressive metal 2025"
+      ],
+      "artists": [
+        "Dream Theater",
+        "Opeth",
+        "Haken",
+        "Symphony X",
+        "Fates Warning",
+        "Pain of Salvation",
+        "Leprous",
+        "Tool"
+      ]
+    },
+    "djent": {
+      "name": "Djent",
+      "include": [
+        "djent"
+      ],
+      "exclude": [
+        "deathcore",
+        "metalcore"
+      ],
+      "queries": [
+        "djent",
+        "djent official",
+        "djent 2025"
+      ],
+      "artists": [
+        "Periphery",
+        "Meshuggah",
+        "TesseracT",
+        "Animals as Leaders",
+        "Monuments",
+        "Vildhjarta",
+        "Structures",
+        "Intervals"
+      ]
+    },
+    "thrash": {
+      "name": "Thrash Metal",
+      "include": [
+        "thrash"
+      ],
+      "exclude": [
+        "deathcore",
+        "metalcore",
+        "death metal",
+        "black metal"
+      ],
+      "queries": [
+        "thrash metal",
+        "thrash metal official",
+        "thrash metal classics"
+      ],
+      "artists": [
+        "Metallica",
+        "Slayer",
+        "Megadeth",
+        "Anthrax",
+        "Testament",
+        "Exodus",
+        "Kreator",
+        "Sodom",
+        "Overkill"
+      ]
+    },
+    "death": {
+      "name": "Death Metal",
+      "include": [
+        "death metal"
+      ],
+      "exclude": [
+        "deathcore",
+        "black metal",
+        "metalcore",
+        "thrash"
+      ],
+      "queries": [
+        "death metal",
+        "death metal official",
+        "death metal 2025"
+      ],
+      "artists": [
+        "Cannibal Corpse",
+        "Morbid Angel",
+        "Obituary",
+        "Deicide",
+        "Bolt Thrower",
+        "Entombed",
+        "At the Gates",
+        "Dismember"
+      ]
+    },
+    "black": {
+      "name": "Black Metal",
+      "include": [
+        "black metal"
+      ],
+      "exclude": [
+        "death metal",
+        "deathcore",
+        "metalcore",
+        "thrash"
+      ],
+      "queries": [
+        "black metal",
+        "black metal official",
+        "black metal 2025"
+      ],
+      "artists": [
+        "Mayhem",
+        "Emperor",
+        "Darkthrone",
+        "Burzum",
+        "Immortal",
+        "Dimmu Borgir",
+        "Gorgoroth",
+        "Satyricon"
+      ]
+    },
+    "power": {
+      "name": "Power Metal",
+      "include": [
+        "power metal"
+      ],
+      "exclude": [
+        "symphonic",
+        "black metal",
+        "death metal",
+        "thrash"
+      ],
+      "queries": [
+        "power metal",
+        "power metal official",
+        "power metal 2025"
+      ],
+      "artists": [
+        "Blind Guardian",
+        "Helloween",
+        "Sabaton",
+        "Hammerfall",
+        "Gamma Ray",
+        "DragonForce",
+        "Rhapsody of Fire",
+        "Stratovarius"
+      ]
+    },
+    "doom": {
+      "name": "Doom Metal",
+      "include": [
+        "doom"
+      ],
+      "exclude": [
+        "thrash",
+        "power metal",
+        "deathcore",
+        "metalcore"
+      ],
+      "queries": [
+        "doom metal",
+        "doom metal official",
+        "doom metal 2025"
+      ],
+      "artists": [
+        "Candlemass",
+        "Electric Wizard",
+        "Saint Vitus",
+        "Pentagram",
+        "My Dying Bride",
+        "Cathedral",
+        "Windhand"
+      ]
+    },
+    "symphonic": {
+      "name": "Symphonic Metal",
+      "include": [
+        "symphonic metal"
+      ],
+      "exclude": [
+        "black metal",
+        "deathcore",
+        "metalcore",
+        "thrash"
+      ],
+      "queries": [
+        "symphonic metal",
+        "symphonic metal official",
+        "symphonic metal 2025"
+      ],
+      "artists": [
+        "Nightwish",
+        "Within Temptation",
+        "Epica",
+        "Kamelot",
+        "Delain",
+        "Xandria",
+        "Visions of Atlantis"
+      ]
+    },
+    "heavy": {
+      "name": "Heavy Metal",
+      "include": [
+        "heavy metal"
+      ],
+      "exclude": [
+        "thrash",
+        "death metal",
+        "black metal",
+        "power metal",
+        "nu metal",
+        "symphonic",
+        "doom",
+        "metalcore",
+        "deathcore"
+      ],
+      "queries": [
+        "heavy metal",
+        "heavy metal official",
+        "heavy metal classics"
+      ],
+      "artists": [
+        "Iron Maiden",
+        "Judas Priest",
+        "Dio",
+        "Motörhead",
+        "Saxon",
+        "Accept",
+        "Black Sabbath",
+        "Ozzy Osbourne"
+      ]
+    },
+    "alternative": {
+      "name": "Rock Alternativo",
+      "include": [
+        "alternative rock",
+        "alt rock",
+        "alternative metal"
+      ],
+      "exclude": [
+        "metalcore",
+        "deathcore",
+        "punk",
+        "hardcore"
+      ],
+      "queries": [
+        "alternative rock",
+        "alternative rock official",
+        "alternative rock 2025"
+      ],
+      "artists": [
+        "Foo Fighters",
+        "Nirvana",
+        "Pearl Jam",
+        "Soundgarden",
+        "Smashing Pumpkins",
+        "Alice in Chains",
+        "Stone Temple Pilots",
+        "Weezer"
+      ]
+    },
+    "punk": {
+      "name": "Punk Rock",
+      "include": [
+        "punk rock",
+        "punk"
+      ],
+      "exclude": [
+        "hardcore",
+        "post-hardcore",
+        "metalcore",
+        "pop punk",
+        "ska punk"
+      ],
+      "queries": [
+        "punk rock",
+        "punk rock official",
+        "punk rock classics"
+      ],
+      "artists": [
+        "Ramones",
+        "Sex Pistols",
+        "The Clash",
+        "Bad Religion",
+        "NOFX",
+        "Rancid",
+        "Dead Kennedys",
+        "Misfits",
+        "Social Distortion"
+      ]
+    },
+    "posthardcore": {
+      "name": "Post-Hardcore",
+      "include": [
+        "post-hardcore",
+        "post hardcore",
+        "posthardcore"
+      ],
+      "exclude": [
+        "metalcore",
+        "deathcore",
+        "gabber",
+        "hardstyle"
+      ],
+      "queries": [
+        "post-hardcore",
+        "post hardcore official",
+        "post-hardcore 2025"
+      ],
+      "artists": [
+        "Alexisonfire",
+        "Thursday",
+        "Circa Survive",
+        "Silverstein",
+        "Funeral for a Friend",
+        "Hawthorne Heights",
+        "La Dispute",
+        "Thrice",
+        "Saosin"
+      ]
+    },
+    "industrialmetal": {
+      "name": "Industrial Metal",
+      "include": [
+        "industrial metal"
+      ],
+      "exclude": [
+        "industrial hardcore",
+        "gabber",
+        "hardstyle",
+        "deathcore",
+        "metalcore"
+      ],
+      "queries": [
+        "industrial metal",
+        "industrial metal official",
+        "industrial metal 2025"
+      ],
+      "artists": [
+        "Rammstein",
+        "Ministry",
+        "Fear Factory",
+        "Rob Zombie",
+        "Marilyn Manson",
+        "KMFDM",
+        "Godflesh",
+        "Nine Inch Nails"
+      ]
+    },
+    "ska": {
+      "name": "Ska",
+      "include": [
+        "ska"
+      ],
+      "exclude": [
+        "reggae",
+        "alaska",
+        "dubstep"
+      ],
+      "queries": [
+        "ska",
+        "ska official",
+        "third wave ska"
+      ],
+      "artists": [
+        "The Specials",
+        "Madness",
+        "The Skatalites",
+        "The Selecter",
+        "Desmond Dekker",
+        "Reel Big Fish",
+        "Streetlight Manifesto",
+        "Save Ferris",
+        "Ska-P",
+        "Los Fabulosos Cadillacs"
+      ]
+    }
+  },
+  "Urbano": {
+    "rap": {
+      "name": "Rap",
+      "include": [
+        "rap music",
+        "rapper",
+        "rap official",
+        "new rap"
+      ],
+      "exclude": [
+        "boom bap",
+        "old school",
+        "reggaeton",
+        "reggaetón"
+      ],
+      "queries": [
+        "rap",
+        "rap 2025",
+        "rap official"
+      ],
+      "artists": [
+        "Eminem",
+        "Kendrick Lamar",
+        "J. Cole",
+        "50 Cent",
+        "Lil Wayne",
+        "Drake",
+        "Travis Scott",
+        "Nicki Minaj"
+      ]
+    },
+    "hiphop": {
+      "name": "Hip-Hop",
+      "include": [
+        "boom bap",
+        "old school"
+      ],
+      "exclude": [
+        "trap",
+        "drill",
+        "reggaeton",
+        "reggaetón",
+        "mumble"
+      ],
+      "queries": [
+        "hip hop",
+        "boom bap",
+        "old school hip hop"
+      ],
+      "artists": [
+        "Nas",
+        "Wu-Tang Clan",
+        "A Tribe Called Quest",
+        "Mobb Deep",
+        "Gang Starr",
+        "Mos Def",
+        "Rakim",
+        "Public Enemy",
+        "De La Soul"
+      ]
+    },
+    "reggae": {
+      "name": "Reggae",
+      "include": [
+        "reggae",
+        "rocksteady",
+        "roots reggae"
+      ],
+      "exclude": [
+        "reggaeton",
+        "reggaetón",
+        "dubstep",
+        "ska punk",
+        "trap"
+      ],
+      "queries": [
+        "reggae",
+        "roots reggae",
+        "reggae classics"
+      ],
+      "artists": [
+        "Bob Marley & The Wailers",
+        "Bob Marley",
+        "Peter Tosh",
+        "Burning Spear",
+        "Toots and the Maytals",
+        "Steel Pulse",
+        "Black Uhuru",
+        "Jimmy Cliff",
+        "Gregory Isaacs",
+        "Dennis Brown"
+      ]
+    },
+    "reggaeton": {
+      "name": "Reggaetón",
+      "include": [
+        "reggaeton",
+        "reggaetón"
+      ],
+      "exclude": [
+        "roots reggae",
+        "ska",
+        "dubstep"
+      ],
+      "queries": [
+        "reggaeton",
+        "reggaeton 2025",
+        "reggaeton clásico"
+      ],
+      "artists": [
+        "Daddy Yankee",
+        "Don Omar",
+        "Wisin & Yandel",
+        "Tego Calderón",
+        "J Balvin",
+        "Bad Bunny",
+        "Ozuna",
+        "Nicky Jam",
+        "Arcángel"
+      ]
+    }
+  },
+  "Latino": {
+    "cumbia": {
+      "name": "Cumbia",
+      "include": [
+        "cumbia"
+      ],
+      "exclude": [
+        "ranchera",
+        "mariachi"
+      ],
+      "queries": [
+        "cumbia",
+        "cumbia clásica",
+        "cumbia sonidera",
+        "cumbia chilena",
+        "cumbia argentina",
+        "nueva cumbia chilena",
+        "cumbia villera"
+      ],
+      "featured": {
+        "CL": ["Tommy Rey", "La Sonora de Tommy Rey", "Américo", "Santaferia", "Chico Trujillo", "La Noche", "Villa Cariño", "Giolito y su Combo", "Pachuco y la Cubanacán", "Sonora Barón"],
+        "AR": ["Gilda", "Amar Azul", "Damas Gratis", "Los Palmeras", "Antonio Ríos", "Pibes Chorros", "Ráfaga", "La Nueva Luna", "Leo Mattioli", "Mala Fama", "Los Charros", "Garras de Amor"]
+      },
+      "artists": [
+        "Los Ángeles Azules",
+        "La Sonora Dinamita",
+        "Celso Piña",
+        "Los Palmeras",
+        "Damas Gratis",
+        "Los Mirlos",
+        "Aniceto Molina",
+        "Rodolfo Aicardi",
+        "Tommy Rey", "La Sonora de Tommy Rey", "Américo", "Santaferia", "Chico Trujillo", "La Noche", "Villa Cariño", "Giolito y su Combo", "Pachuco y la Cubanacán", "Sonora Barón",
+        "Gilda", "Amar Azul", "Antonio Ríos", "Pibes Chorros", "Ráfaga", "La Nueva Luna", "Leo Mattioli", "Mala Fama", "Los Charros", "Garras de Amor"
+      ]
+    },
+    "ranchera": {
+      "name": "Ranchera",
+      "include": [
+        "ranchera",
+        "mariachi",
+        "ranchero"
+      ],
+      "exclude": [
+        "reggaeton"
+      ],
+      "queries": [
+        "ranchera",
+        "música ranchera",
+        "mariachi clásico",
+        "ranchera chilena",
+        "rancheras del sur de chile"
+      ],
+      "featured": {
+        "CL": ["Los Charros de Lumaco", "Hermanos Campos", "Guadalupe del Carmen", "Los Hermanos Bustos", "Los Reales del Valle", "Los Llaneros de la Frontera", "Los Rancheros de Río Maule"]
+      },
+      "artists": [
+        "Vicente Fernández",
+        "Vicente Fernandez",
+        "Pedro Infante",
+        "José Alfredo Jiménez",
+        "Jose Alfredo Jimenez",
+        "Javier Solís",
+        "Antonio Aguilar",
+        "Alejandro Fernández",
+        "Lola Beltrán",
+        "Jorge Negrete",
+        "Los Charros de Lumaco", "Hermanos Campos", "Guadalupe del Carmen", "Los Hermanos Bustos", "Los Reales del Valle", "Los Llaneros de la Frontera", "Los Rancheros de Río Maule"
+      ]
+    }
+  },
+  "Japón": {
+    "jrock": {
+      "name": "J-Rock",
+      "include": [
+        "j-rock",
+        "jrock",
+        "japanese rock",
+        "ロック"
+      ],
+      "exclude": [
+        "j-pop",
+        "jpop",
+        "j-metal",
+        "jmetal",
+        "j-core",
+        "jcore",
+        "metalcore"
+      ],
+      "queries": [
+        "j-rock",
+        "jrock",
+        "japanese rock"
+      ],
+      "artists": [
+        "L'Arc-en-Ciel",
+        "Luna Sea",
+        "ONE OK ROCK",
+        "Asian Kung-Fu Generation",
+        "the GazettE",
+        "Glay",
+        "Radwimps",
+        "Bump of Chicken"
+      ]
+    },
+    "jpop": {
+      "name": "J-Pop",
+      "include": [
+        "j-pop",
+        "jpop",
+        "j pop",
+        "japanese pop"
+      ],
+      "exclude": [
+        "j-rock",
+        "jrock",
+        "j-metal",
+        "jmetal",
+        "j-core",
+        "jcore",
+        "metalcore",
+        "metal"
+      ],
+      "queries": [
+        "j-pop",
+        "jpop 2025",
+        "japanese pop"
+      ],
+      "artists": [
+        "Hikaru Utada",
+        "Ayumi Hamasaki",
+        "Kenshi Yonezu",
+        "YOASOBI",
+        "Aimyon",
+        "Namie Amuro",
+        "Kyary Pamyu Pamyu",
+        "Fujii Kaze",
+        "Mrs. GREEN APPLE"
+      ]
+    },
+    "jmetal": {
+      "name": "J-Metal",
+      "include": [
+        "j-metal",
+        "jmetal",
+        "japanese metal",
+        "メタル"
+      ],
+      "exclude": [
+        "j-pop",
+        "jpop",
+        "j-core",
+        "jcore",
+        "japanese metalcore"
+      ],
+      "queries": [
+        "j-metal",
+        "jmetal",
+        "japanese metal"
+      ],
+      "artists": [
+        "X Japan",
+        "Loudness",
+        "Babymetal",
+        "Galneryus",
+        "Dir En Grey",
+        "Onmyo-Za",
+        "Band-Maid",
+        "Sex Machineguns"
+      ]
+    },
+    "jcore": {
+      "name": "J-Core",
+      "include": [
+        "j-core",
+        "jcore",
+        "japanese hardcore techno"
+      ],
+      "exclude": [
+        "rock",
+        "metal",
+        "j-pop",
+        "jpop",
+        "punk",
+        "guitar",
+        "band"
+      ],
+      "queries": [
+        "j-core",
+        "jcore hardcore",
+        "japanese hardcore techno"
+      ],
+      "artists": [
+        "DJ Sharpnel",
+        "t+pazolite",
+        "REDALiCE",
+        "M-Project",
+        "Kobaryo",
+        "DJ Myosuke",
+        "Massive New Krew"
+      ]
+    },
+    "jmetalcore": {
+      "name": "J-Metalcore",
+      "include": [
+        "japanese metalcore",
+        "j-metalcore",
+        "jmetalcore"
+      ],
+      "exclude": [
+        "j-pop",
+        "jpop",
+        "j-core",
+        "jcore",
+        "deathcore"
+      ],
+      "queries": [
+        "japanese metalcore",
+        "j-metalcore",
+        "japanese metalcore official"
+      ],
+      "artists": [
+        "Crossfaith",
+        "Crystal Lake",
+        "Coldrain",
+        "Paledusk",
+        "Hanabie.",
+        "Sable Hills",
+        "Fear, and Loathing in Las Vegas"
+      ]
+    },
+    "jhardcore": {
+      "name": "Hardcore japonés",
+      "include": [
+        "japanese hardcore",
+        "japan hardcore",
+        "jhardcore",
+        "ハードコア"
+      ],
+      "exclude": [
+        "j-core",
+        "jcore",
+        "gabber",
+        "speedcore",
+        "techno",
+        "metalcore"
+      ],
+      "queries": [
+        "japanese hardcore punk",
+        "japanese hardcore",
+        "jhardcore"
+      ],
+      "artists": [
+        "Gauze",
+        "G.I.S.M.",
+        "Death Side",
+        "S.O.B.",
+        "Lip Cream",
+        "Systematic Death",
+        "Outo"
+      ]
+    },
+    "jposthardcore": {
+      "name": "Post-hardcore japonés",
+      "include": [
+        "japanese post-hardcore",
+        "j-post-hardcore",
+        "post-hardcore japan"
+      ],
+      "exclude": [
+        "metalcore",
+        "j-core",
+        "j-pop"
+      ],
+      "queries": [
+        "japanese post-hardcore",
+        "j-post-hardcore",
+        "japanese post hardcore band"
+      ],
+      "artists": [
+        "MY FIRST STORY",
+        "Pay money To my Pain",
+        "Heaven in Her Arms",
+        "Ling tosite sigure",
+        "Nothing's Carved in Stone",
+        "Survive Said the Prophet"
+      ]
+    }
+  }
+}

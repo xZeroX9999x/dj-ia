@@ -1,0 +1,164 @@
+import json
+from pathlib import Path
+
+from server import keep, mark_country
+
+G = json.loads((Path(__file__).parent / "genres.json").read_text(encoding="utf-8"))
+FLAT = {k: v for s in G.values() for k, v in s.items()}
+
+
+def t(title, dur=240, up=""):
+    return {"title": title, "uploader": up, "duration": dur}
+
+
+assert keep(t("Warface - X [Rawstyle]"), FLAT["rawstyle"])
+assert not keep(t("Rawstyle Mix 2025", 3000), FLAT["rawstyle"])
+assert not keep(t("Rawstyle mix"), FLAT["rawstyle"])
+assert keep(t("Song (Rawstyle Remix)", 200), FLAT["rawstyle"])
+assert not keep(t("X - Y [Rawstyle]"), FLAT["hardstyle"])
+assert keep(t("X - Y [Hardstyle]"), FLAT["hardstyle"])
+assert not keep(t("Band - Song (Hardcore Punk)"), FLAT["hardcore"])
+assert not keep(t("Gabber Hardcore anthem"), FLAT["hardcorepunk"])
+assert not keep(t("Band - Song (Metalcore Deathcore)"), FLAT["metalcore"])
+assert "hardtrance" in G["Trance"] and "hardtrance" not in G["Hard Dance"]
+for k, c in FLAT.items():
+    assert c["include"] and c["queries"], k
+assert not keep(t("X - Y [Hardstyle]", None), FLAT["hardstyle"])
+assert not keep(t("Musicians Reacting to Nu Metal", 341), FLAT["numetal"])
+assert not keep(t("TOP 100 NU-METAL SONGS", 536), FLAT["numetal"])
+assert keep(t("Korn - Freak On a Leash (Official Video)", 255), FLAT["numetal"])
+assert keep(t("Warface - Taste The Blade (Official Video)", 199), FLAT["rawstyle"])
+for k, c in FLAT.items():
+    assert c["artists"], k
+for sec, keys in {"Urbano": ["rap", "hiphop", "reggae", "reggaeton"], "Latino": ["cumbia", "ranchera"],
+                  "Japón": ["jrock", "jpop", "jmetal", "jcore", "jmetalcore", "jhardcore", "jposthardcore"]}.items():
+    assert set(keys) <= set(G[sec]), sec
+    names = [a.lower() for g in keys for a in G[sec][g]["artists"] if a not in ("Bob Marley", "Vicente Fernandez", "Jose Alfredo Jimenez")]
+    assert len(names) == len(set(names)), sec  # sin artistas repetidos entre géneros de la sección
+g1, g2 = t("Gauze - X (Japanese Hardcore Punk)"), t("t+pazolite - X [J-Core]")
+assert keep(g1, FLAT["jhardcore"]) and not keep(g1, FLAT["jcore"])
+assert keep(g2, FLAT["jcore"]) and not keep(g2, FLAT["jhardcore"])
+assert "ska" in G["Rock/Metal"] and "ska punk" in FLAT["punk"]["exclude"] and "reggae" in FLAT["ska"]["exclude"]
+# artistas destacados de Chile / Argentina
+assert FLAT["cumbia"]["featured"]["CL"] and FLAT["cumbia"]["featured"]["AR"] and FLAT["ranchera"]["featured"]["CL"]
+for g in ("cumbia", "ranchera"):
+    assert all(a in FLAT[g]["artists"] for names in FLAT[g]["featured"].values() for a in names), g
+assert mark_country(t("Tema", 200, "Américo"), FLAT["cumbia"])["country"] == "CL"
+assert mark_country(t("Tema", 200, "Gilda"), FLAT["cumbia"])["country"] == "AR"
+assert "country" not in mark_country(t("Tema", 200, "Celso Piña"), FLAT["cumbia"])
+R = FLAT["rawstyle"]
+assert not keep(t("Malice - Official Trailer | Prime Video"), R)
+assert not keep(t("MALICE MIZER - Beast Of Blood (OFFICIAL MUSIC VIDEO)"), R)
+assert not keep(t("Warface: 80 Million Players to 247 - Gaming's Most Shocking Betrayal"), R)
+assert keep(t("Act Of Rage - Can't Take This (Rejecta Remix)"), R)
+assert keep(t("Marshmello - Silence (Sub Sonik Remix)", 200), R)
+assert keep(t("Taste The Blade", 199, "Warface"), R)
+assert not keep(t("TERROR - Stick Tight (OFFICIAL VIDEO)"), FLAT["terror"])
+assert keep(t("Sihk, Drokz - Terrorcore Addict"), FLAT["terror"])
+assert not keep(t("Paul van Dyk / Armin van Buuren Style Sounds & FLPs | Interplanetary Progressive"), FLAT["progressivetrance"])
+import base64
+import numpy as np
+from server import BASE, BC_PAGE, analyze, mark_country, validate, validate_page, ytm_entry
+
+# analyze(): bombos de 60 Hz a 150 BPM durante 20 s
+sr = 11025
+k = np.hanning(int(0.03 * sr)) * np.sin(2 * np.pi * 60 * np.arange(int(0.03 * sr)) / sr)
+sig = np.zeros(sr * 20, dtype=np.float32)
+for i in range(50):
+    s = int(i * 0.4 * sr)
+    sig[s:s + len(k)] += k
+r = analyze(sig, sr)
+assert abs(r["bpm"] - 150) < 1, r["bpm"]
+assert 45 <= len(r["beats"]) <= 55, len(r["beats"])
+assert len(r["wave"]) == 400
+assert len(base64.b64decode(r["bands"])) == 32 * len(base64.b64decode(r["rms"]))
+# 5 s de silencio en medio: sin beats en el tramo (con margen por el suavizado de 2 s)
+sig2 = sig.copy()
+sig2[int(7.5 * sr):int(12.5 * sr)] = 0
+r2 = analyze(sig2, sr)
+assert not [b for b in r2["beats"] if 8.0 < b < 12.0], r2["beats"]
+assert any(b < 7 for b in r2["beats"]) and any(b > 13 for b in r2["beats"])
+# tempo preciso (envolvente a 100 fps): bombos y, opcionalmente, un bajo de 80 Hz en los contratiempos
+def kicks(bpm, secs=20, bass=False):
+    out, per = np.zeros(sr * secs, dtype=np.float32), 60 / bpm
+    burst = 0.5 * np.hanning(len(k)) * np.sin(2 * np.pi * 80 * np.arange(len(k)) / sr)
+    for i in range(int(secs / per)):
+        for pos, w in ((i * per, k), ((i + 0.5) * per, burst if bass else None)):
+            s = int(pos * sr)
+            if w is not None and s + len(w) <= len(out):
+                out[s:s + len(w)] += w
+    return out
+assert abs(analyze(kicks(150, bass=True), sr, 150)["bpm"] - 150) < 1
+assert abs(analyze(kicks(200), sr, 200)["bpm"] - 200) < 1.5
+assert abs(analyze(kicks(174), sr)["bpm"] - 174) < 1.5
+# inicio/fin musicales: 10 s de "voz" (ruido > 300 Hz, sin graves), 40 s de bombos con ruido, 10 s de silencio
+rng = np.random.default_rng(0)
+voice = np.fft.rfft(rng.normal(0, 0.1, sr * 10))
+voice[np.fft.rfftfreq(sr * 10, 1 / sr) < 300] = 0
+sig3 = np.zeros(sr * 60, dtype=np.float32)
+sig3[:sr * 10] = np.fft.irfft(voice, sr * 10)
+for i in range(100):
+    s = sr * 10 + int(i * 0.4 * sr)
+    sig3[s:s + len(k)] += k
+sig3[sr * 10:sr * 50] += rng.normal(0, 0.02, sr * 40).astype(np.float32)
+r3 = analyze(sig3, sr)
+assert 9 <= r3["start"] <= 12, r3["start"]
+assert 48 <= r3["end"] <= 51, r3["end"]
+assert validate_page("abc") is None and validate_page(99) is None and validate_page("8") == 8 and validate_page("0") == 0
+# validador anti-SSRF
+assert validate("youtube", "dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ") is None  # YouTube normal no se admite
+assert validate("ytmusic", "dQw4w9WgXcQ", None).endswith("dQw4w9WgXcQ")
+assert validate("ytmusic", "../x", None) is None
+assert validate("bandcamp", "1", "https://x.bandcamp.com/track/slug_1") == "https://x.bandcamp.com/track/slug_1"
+assert validate("bandcamp", "1", "https://evil.com/track/x") is None
+assert validate("bandcamp", "1", "https://x.bandcamp.com/album/y") is None
+bc = {"source": "bandcamp", "title": "Song", "uploader": "Warface", "duration": None, "tags": []}
+assert keep({**bc, "verified": True}, FLAT["rawstyle"])
+assert not keep({**bc, "verified": False}, FLAT["rawstyle"])
+for ok in ("https://x.bandcamp.com", "https://x.bandcamp.com/", "https://x.bandcamp.com/music",
+           "https://x.bandcamp.com/album/y", "https://x.bandcamp.com/track/y_1"):
+    assert BC_PAGE.match(ok), ok
+for bad in ("https://evil.com", "https://x.bandcamp.com/../../etc", "http://x.bandcamp.com", "https://x.bandcamp.com.evil.com/track/y"):
+    assert not BC_PAGE.match(bad), bad
+assert keep({**bc, "title": "Cualquier cosa", "uploader": "Nadie", "verified": True}, None, curated=True)  # curado: sin include
+assert not keep({**bc, "title": "Gameplay", "uploader": "Nadie", "verified": True}, None, curated=True)
+assert not keep({**bc, "title": "Cualquier cosa", "uploader": "Nadie", "duration": 30}, None, curated=True)
+assert keep({"title": "Song", "uploader": "Nobody", "duration": 200, "tags": ["rawstyle"]}, FLAT["rawstyle"])
+assert not keep({"title": "Song", "uploader": "Nobody", "duration": 200, "tags": ["rawstyle", "frenchcore"]}, FLAT["rawstyle"])
+song = {"videoId": "dQw4w9WgXcQ", "title": "Taste The Blade", "artists": [{"name": "Warface"}, {"name": "Rejecta"}],
+        "duration_seconds": 199, "album": {"name": "X"}}
+e = ytm_entry(song, "warface")
+assert e and e["source"] == "ytmusic" and e["uploader"] == "Warface, Rejecta" and e["url"].endswith("dQw4w9WgXcQ")
+assert ytm_entry(song, "Malice") is None
+assert keep(e, FLAT["rawstyle"])
+assert validate("soundcloud", "123", "http://evil.com/x") is None
+assert validate("soundcloud", "123", "https://soundcloud.com/a/b") == "https://soundcloud.com/a/b"
+# include/exclude en límite de palabra: "toska" no es "ska"; un canal llamado "Hip Hop" no basta
+assert not keep(t("ARTIOLA TOSKA - DASHNIA S'KA KOMBESI", 200, "Ed-Tironci"), FLAT["ska"])
+assert keep(t("Red Rubber Ball", 200, "Streetlight Manifesto"), FLAT["ska"])
+assert not keep(t("Gunna - Top Off", 200, "Hip Hop"), FLAT["hiphop"])
+assert keep(t("In This Life...", 200, "Gang Starr, Snoop Dogg"), FLAT["hiphop"])
+# modo móvil / motor mpv (sin red ni mpv)
+from engine import auto_sync_ratio, fade_vols, featured_order
+assert abs(auto_sync_ratio(150, 152) - 150 / 152) < 1e-9 and abs(auto_sync_ratio(150, 75) - 1.0) < 1e-9
+assert auto_sync_ratio(180, 155) is None and auto_sync_ratio(0, 150) is None and auto_sync_ratio(150, 0) is None
+from server import check_token, validate_control
+for bad in ({"accion": "nada"}, {"accion": "fader", "deck": "C", "valor": 0.5}, {"accion": "tempo", "deck": "A", "valor": 3.0},
+            {"accion": "fader", "deck": "A", "valor": -1}, {"accion": "kill", "deck": "A", "valor": 1}, {"accion": "genero", "valor": "no-existe"},
+            {"accion": "bandcamp", "genero": "rawstyle", "valor": ["https://evil.com"]}, "texto", None):
+    assert validate_control(bad), bad
+for ok in ({"accion": "siguiente"}, {"accion": "fader", "deck": "A", "valor": 0.5}, {"accion": "tempo", "deck": "B", "valor": 1.25},
+            {"accion": "kill", "deck": "B", "valor": True}, {"accion": "genero", "valor": "rawstyle"},
+            {"accion": "bandcamp", "genero": "rawstyle", "valor": ["https://x.bandcamp.com"]}):
+    assert validate_control(ok) is None, ok
+assert check_token("clave-correcta", "clave-correcta") and not check_token("clave-correcta", "otra") and not check_token("clave-correcta", None)
+assert fade_vols(0, 8) == (1.0, 0.0) and fade_vols(8, 8) == (0.0, 1.0) and fade_vols(4, 8) == (0.5, 0.5) and fade_vols(20, 8) == (0.0, 1.0)
+cfg = {"featured": {"CL": [], "AR": []}}
+mk_t = lambda n, c: {"source": "soundcloud", "id": f"{c}{n}", "title": "x", "uploader": "y", "country": c}
+fo = featured_order([mk_t(i, "CL") for i in range(6)] + [mk_t(i, "AR") for i in range(6)] + [mk_t(i, "") for i in range(6)], cfg)
+assert len(fo) == 18 and all(x["country"] == "CL" for x in fo[0:12:2])  # 1 de cada 2 es chilena
+assert sum(x["country"] == "AR" for x in fo[1:13:2]) == 2  # de las restantes, 1 de cada 3 argentina
+assert featured_order([mk_t(1, ""), mk_t(2, "")], {}) == [mk_t(1, ""), mk_t(2, "")]
+# nunca se guarda audio en cache
+assert not [p for e in ("webm", "m4a", "mp3", "opus") for p in (BASE / "cache").rglob("*." + e)]
+print("OK")

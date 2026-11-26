@@ -1,0 +1,7 @@
+cache/
+data/
+server.log
+__pycache__/
+STATE.md
+loop-constraints.md
+*.pyc
