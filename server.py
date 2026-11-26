@@ -8,6 +8,9 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 import yt_dlp
 
+import doctor
+from engine import termux_call, ydl_opts
+
 BASE = Path(__file__).parent
 GENRES = json.loads((BASE / "genres.json").read_text(encoding="utf-8"))
 FLAT = {k: v for sec in GENRES.values() for k, v in sec.items()}
@@ -74,7 +77,7 @@ def norm_title(t):
 
 def search(q, n=15):
     try:
-        opts = {"quiet": True, "extract_flat": True, "skip_download": True, "noplaylist": True}
+        opts = ydl_opts(extract_flat=True, skip_download=True, noplaylist=True)
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(f"scsearch{n}:{q}", download=False)
         out = []
@@ -130,7 +133,7 @@ BC_PAGES = {}  # url -> (ts, pistas)
 
 def bc_info(url):
     """Detalle de una pista de Bandcamp con yt-dlp (stream mp3 fresco, duración, tags)."""
-    with yt_dlp.YoutubeDL({"quiet": True, "skip_download": True, "noplaylist": True}) as y:
+    with yt_dlp.YoutubeDL(ydl_opts(skip_download=True, noplaylist=True)) as y:
         info = y.extract_info(url, download=False)
     fm = [f for f in info.get("formats") or [] if f.get("url")]
     return {"stream": fm[-1]["url"] if fm else info.get("url"), "duration": int(info.get("duration") or 0),
@@ -145,7 +148,7 @@ def bc_expand(url):
         return c[1]
 
     def flat(u):
-        with yt_dlp.YoutubeDL({"quiet": True, "skip_download": True, "extract_flat": True}) as y:
+        with yt_dlp.YoutubeDL(ydl_opts(skip_download=True, extract_flat=True)) as y:
             return y.extract_info(u, download=False)
     info = flat(url)
     ents = info.get("entries") or [info]
@@ -361,15 +364,15 @@ def _pcm(args):
 
 def decode(url):
     try:
-        with yt_dlp.YoutubeDL({"quiet": True, "format": "bestaudio/best", "skip_download": True, "noplaylist": True}) as y:
+        with yt_dlp.YoutubeDL(ydl_opts(format="bestaudio/best", skip_download=True, noplaylist=True)) as y:
             info = y.extract_info(url, download=False)
         hdr = "".join(f"{k}: {v}\r\n" for k, v in (info.get("http_headers") or {}).items())
         return _pcm(FFMPEG + ["-headers", hdr, "-i", info["url"]] + FF_OUT)
     except Exception as ex:
         print(f"decodificación directa falló ({ex}); usando directorio temporal", file=sys.stderr)
     with tempfile.TemporaryDirectory() as d:  # se borra siempre al salir
-        with yt_dlp.YoutubeDL({"quiet": True, "format": "bestaudio/best", "noplaylist": True,
-                               "outtmpl": os.path.join(d, "a.%(ext)s")}) as y:
+        with yt_dlp.YoutubeDL(ydl_opts(format="bestaudio/best", noplaylist=True,
+                                       outtmpl=os.path.join(d, "a.%(ext)s"))) as y:
             y.download([url])
         return _pcm(FFMPEG + ["-i", os.path.join(d, os.listdir(d)[0])] + FF_OUT)
 
@@ -450,7 +453,7 @@ def make_notifier(port):
         else:
             args = [exe, "--id", "7", "--ongoing", "--title", "DJ IA", "--content", title,
                     "--button1", "Pausa", "--button1-action", act("pausa"), "--button2", "Siguiente", "--button2-action", act("siguiente")]
-        subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        termux_call(args)  # en un hilo, con timeout de 5 s y sin reintentos si falla
     return notify
 
 
@@ -580,6 +583,10 @@ def main():
     ap.add_argument("--mpv", help="ruta de mpv (si no está en el PATH)")
     args = ap.parse_args()
     MOTOR = args.motor
+    rep = doctor.check(MOTOR)
+    if not rep["ok"]:  # falta algo obligatorio: tabla de comprobaciones y cómo arreglarlo
+        print(doctor.table(rep))
+        print("Arréglalo con:", doctor.fix_command())
     TOKEN = secrets.token_urlsafe(16) if args.red else None
     if MOTOR == "mpv":
         exe = find_mpv(args.mpv)

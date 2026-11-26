@@ -142,6 +142,20 @@ assert keep(t("In This Life...", 200, "Gang Starr, Snoop Dogg"), FLAT["hiphop"])
 from engine import auto_sync_ratio, fade_vols, featured_order
 assert abs(auto_sync_ratio(150, 152) - 150 / 152) < 1e-9 and abs(auto_sync_ratio(150, 75) - 1.0) < 1e-9
 assert auto_sync_ratio(180, 155) is None and auto_sync_ratio(0, 150) is None and auto_sync_ratio(150, 0) is None
+# doctor, opciones de yt-dlp con Node y argumentos de mpv en Android (simulado)
+import doctor, engine
+from unittest import mock
+rep = doctor.check("navegador")
+assert {"python", "numpy", "yt_dlp", "yt_dlp_ejs", "ytmusicapi", "ffmpeg", "mpv", "node"} <= set(rep["items"]) and isinstance(rep["ok"], bool)
+assert json.loads(json.dumps(rep))["items"]["python"]["ok"] is True
+with mock.patch("engine.shutil.which", return_value="/usr/bin/node"):
+    assert engine.ydl_opts(skip_download=True)["js_runtimes"] == {"node": {}} and engine.ydl_opts()["quiet"] is True
+with mock.patch("engine.shutil.which", return_value=None):
+    assert "js_runtimes" not in engine.ydl_opts()
+with mock.patch.dict("os.environ", {"PREFIX": "/data/data/com.termux/files/usr"}):
+    assert engine.is_termux() and "--ao=aaudio,opensles," in engine.mpv_args("mpv", "/tmp/x.sock", node=False)
+assert "--ao=aaudio,opensles," not in engine.mpv_args("mpv", "x", termux=False, node=False)
+assert "--ytdl-raw-options=js-runtimes=node" in engine.mpv_args("mpv", "x", termux=False, node=True)
 from server import check_token, validate_control
 for bad in ({"accion": "nada"}, {"accion": "fader", "deck": "C", "valor": 0.5}, {"accion": "tempo", "deck": "A", "valor": 3.0},
             {"accion": "fader", "deck": "A", "valor": -1}, {"accion": "kill", "deck": "A", "valor": 1}, {"accion": "genero", "valor": "no-existe"},

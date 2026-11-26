@@ -27,18 +27,23 @@ Con este motor ("navegador") la música sale de las páginas incrustadas (SoundC
 
 ## Android (Termux): sigue sonando con la pantalla bloqueada
 
-1. Instala **Termux** y **Termux:API** desde [F-Droid](https://f-droid.org/) (las versiones de Google Play están desactualizadas).
-2. En Termux:
+1. Instala **Termux**, **Termux:API** y **Termux:Widget** desde [F-Droid](https://f-droid.org/) (las versiones de Google Play están desactualizadas).
+2. En Termux, un solo bloque (copiar y pegar):
    ```
-   pkg install git
-   git clone https://github.com/xZeroX9999x/dj-ia.git
-   cd dj-ia
-   bash instalar-termux.sh
-   bash iniciar-termux.sh
+   pkg install -y git && git clone https://github.com/xZeroX9999x/dj-ia.git && cd dj-ia && bash instalar-termux.sh
    ```
-3. Desactiva la **optimización de batería** para Termux (Ajustes de Android → Aplicaciones → Termux → Batería → Sin restricciones). Si no, el sistema puede cortar la música.
+3. Para usarlo: `bash iniciar-termux.sh` (abre el navegador solo). `instalar-termux.sh` también crea el atajo **DJ-IA** para Termux:Widget (añade el widget a la pantalla de inicio). Si falta algo, `iniciar-termux.sh` vuelve a instalarlo automáticamente.
+4. Actualizar: `bash actualizar.sh` (`git pull` sin pisar tus cambios, más yt-dlp y ytmusicapi).
+5. Comprobar el estado: `python doctor.py` (tabla ✓/✗ con la solución de cada cosa que falte; `--json` para otros programas).
 
-En Termux el motor por defecto es **mpv**: el servidor hace de DJ con dos procesos mpv y el navegador solo muestra el estado y envía órdenes, así que puede dormir sin que la música se pare. Con Termux:API hay una notificación persistente con botones **Pausa** y **Siguiente**. `iniciar-termux.sh` mantiene el wake-lock mientras corre.
+En Termux el motor por defecto es **mpv**: el servidor hace de DJ con dos procesos mpv y el navegador solo muestra el estado y envía órdenes, así que puede dormir sin que la música se pare. Con Termux:API hay una notificación persistente con botones **Pausa** y **Siguiente**. `iniciar-termux.sh` mantiene el wake-lock mientras corre. La salida de audio de Android se elige sola (aaudio, luego opensles).
+
+## Si algo falla
+
+- Ejecuta `python doctor.py`: te dice qué falta y cómo arreglarlo.
+- **La música se corta con la pantalla bloqueada**: quita la optimización de batería de Termux (Ajustes de Android → Aplicaciones → Termux → Batería → Sin restricciones). `instalar-termux.sh` puede abrir esos ajustes por ti.
+- **YouTube Music falla o avisa de "JavaScript runtime"**: instala Node.js (`pkg install nodejs-lts` en Termux) y `pip install --upgrade "yt-dlp[default]"`. `actualizar.sh` lo hace.
+- **Sin sonido en Android**: mira que mpv esté instalado (`mpv --version`) y que Termux no tenga restringida la batería.
 
 ## iPhone u otros dispositivos
 

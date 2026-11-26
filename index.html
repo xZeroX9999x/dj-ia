@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07050f">
 <title>DJ IA</title>
 <style>
 *{box-sizing:border-box}
@@ -88,6 +89,19 @@ button:hover,button.on{background:#0ff;color:#07050f;box-shadow:0 0 10px #0ff}
 .ctl input[type=range]{width:110px}
 #amode{color:#ff0}
 @media(prefers-reduced-motion:reduce){.pad.blink{animation:none!important;outline:2px dashed #0f8}}
+/* móvil (p. ej. 390x844): decks y mixer apilados, jogs <=140 px, pared <=140 px, objetivos táctiles >=44 px, sin scroll horizontal */
+@media(max-width:700px){
+  body{overflow-x:hidden}
+  .stage{height:140px}
+  .jog{width:140px;height:140px}
+  button,.pad{min-height:44px;min-width:44px}
+  input[type=range]{min-height:44px}
+  .knob{width:44px;height:44px}
+  .vf{width:44px}
+  .bar{flex-wrap:wrap;white-space:normal}
+  #status{flex:1 1 100%}
+  .ctl input[type=range]{width:100%}
+}
 </style>
 </head>
 <body>
@@ -702,6 +716,32 @@ fetch("/api/motor").then(r => r.json()).then(j => {
   setInterval(mpvPoll, 500); mpvPoll();
 }).catch(() => {});
 
+// instalable en la pantalla de inicio: manifest mínimo inline (data URL)
+(() => {
+  const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#07050f"/><circle cx="32" cy="32" r="18" fill="none" stroke="#0ff" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#f0f"/></svg>';
+  const l = document.createElement("link"); l.rel = "manifest";
+  l.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify({
+    name: "DJ IA", short_name: "DJ IA", display: "standalone", background_color: "#07050f", theme_color: "#07050f",
+    start_url: location.origin + "/", icons: [{ src: "data:image/svg+xml," + encodeURIComponent(icon), sizes: "any", type: "image/svg+xml" }] }));
+  document.head.appendChild(l);
+})();
+// Media Session: título, artista y acciones play/pause/siguiente desde la pantalla de bloqueo
+let msKey = "";
+if ("mediaSession" in navigator) {
+  const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  on("play", () => { if (paused) $("pause").click(); });
+  on("pause", () => { if (!paused) $("pause").click(); });
+  on("nexttrack", () => next());
+}
+function updateMedia(wd) {
+  if (!("mediaSession" in navigator)) return;
+  navigator.mediaSession.playbackState = paused ? "paused" : "playing";
+  const key = wd ? tid(wd.track) : "";
+  if (key === msKey) return;
+  msKey = key;
+  navigator.mediaSession.metadata = wd ? new MediaMetadata({ title: clean(wd.track.title), artist: wd.track.uploader || "", album: gname || "DJ IA" }) : null;
+}
+
 // --- audio real / simulado ---
 let actx = null, analyser = null, freq = null, stream = null, real = false;
 function setMode() { $("audio").textContent = real ? "🎧 Dejar de analizar" : "🎧 Analizar audio real"; }
@@ -873,6 +913,7 @@ function frame(t) {
     $("amode").textContent = real ? "Audio: real" : anD.length ? "Audio: real (análisis)"
       : (A.anState === "loading" || B.anState === "loading") ? "Audio: analizando…" : "Audio: simulado";
     const wd = wallDeck();
+    updateMedia(wd);
     $("wtL").textContent = wd ? fmt(wd.ipNow) : "0:00";
     $("wtR").textContent = wd && wd.dur ? "-" + fmt(wd.dur - wd.ipNow) : "-0:00";
     $("wmeta").textContent = wd ? (clean(wd.track.title) + " — " + (wd.track.uploader || "") + " " + flag(wd.track)).trim() : "";

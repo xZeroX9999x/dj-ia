@@ -1,10 +1,54 @@
 """Motor mpv: el SERVIDOR hace de DJ con dos procesos mpv persistentes (deck A y deck B).
 Es la misma lógica que la del navegador (index.html), portada a Python, para que la música siga
 sonando aunque el navegador duerma (pantalla bloqueada en el móvil). No descarga audio: mpv reproduce en streaming."""
-import json, os, random, socket, subprocess, sys, tempfile, threading, time
+import json, os, random, shutil, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 DATA = Path(__file__).parent / "data"
+
+
+def is_termux():
+    return "com.termux" in os.environ.get("PREFIX", "")
+
+
+def ydl_opts(**extra):
+    """Opciones base de yt-dlp; con Node.js disponible, activa el motor JS que YouTube necesita."""
+    o = {"quiet": True, **extra}
+    if shutil.which("node"):
+        o["js_runtimes"] = {"node": {}}
+    return o
+
+
+def mpv_args(exe, path, termux=None, node=None):
+    """Argumentos de un mpv persistente. En Android (Termux) prueba aaudio, luego opensles y, por la coma final, cualquier otra salida."""
+    termux = is_termux() if termux is None else termux
+    node = bool(shutil.which("node")) if node is None else node
+    args = [exe, "--idle=yes", "--no-video", "--no-terminal", "--cache=yes", "--cache-on-disk=no",
+            "--demuxer-max-bytes=64MiB", "--audio-pitch-correction=no", "--volume=0", f"--input-ipc-server={path}"]
+    if termux:
+        args.append("--ao=aaudio,opensles,")
+    if node:
+        args.append("--ytdl-raw-options=js-runtimes=node")
+    return args
+
+
+_TERMUX_DEAD = False
+
+
+def termux_call(args):
+    """Lanza un comando termux-* en un hilo (nunca bloquea el motor) con timeout de 5 s.
+    Si falla o se cuelga una vez, no se vuelve a intentar en esta sesión."""
+    global _TERMUX_DEAD
+    if _TERMUX_DEAD:
+        return
+
+    def run():
+        global _TERMUX_DEAD
+        try:
+            subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=True)
+        except Exception:
+            _TERMUX_DEAD = True
+    threading.Thread(target=run, daemon=True).start()
 # BPM típico por género (pista para el análisis de tempo)
 BPM = {"hardstyle": 150, "rawstyle": 150, "euphoric": 150, "hardcore": 175, "uptempo": 200, "frenchcore": 200, "terror": 250,
        "industrial": 190, "happyhardcore": 175, "jumpstyle": 140, "hardtechno": 150, "bigroom": 128, "electrohouse": 128,
@@ -109,8 +153,7 @@ class Mpv:
         self.name, self.lock, self.rid = name, threading.Lock(), 0
         tag = f"djia-{os.getpid()}-{name}"
         self.path = rf"\\.\pipe\{tag}" if os.name == "nt" else os.path.join(tempfile.gettempdir(), tag + ".sock")
-        args = [exe, "--idle=yes", "--no-video", "--no-terminal", "--cache=yes", "--cache-on-disk=no",
-                "--demuxer-max-bytes=64MiB", "--audio-pitch-correction=no", "--volume=0", f"--input-ipc-server={self.path}"]
+        args = mpv_args(exe, self.path)
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         self.proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
         self.cmd, self.evt = Conn(self.path), Conn(self.path)
