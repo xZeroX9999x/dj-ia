@@ -574,7 +574,7 @@ class Engine:
                 continue
             if d.pre:
                 if d.loaded and not d.ready and d.dur > 0:
-                    if 90 <= d.dur <= 660:
+                    if 90 <= d.dur <= d.track.get("maxdur", 660):
                         d.ready = True
                     else:
                         self._fail(d)  # duración fuera de 90-660 s: se descarta

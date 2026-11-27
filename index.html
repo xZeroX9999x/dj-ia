@@ -373,7 +373,7 @@ function load(d, track, vol, pre) {
     a.preload = "auto";
     a.addEventListener("canplay", () => { if (d.preload) d.ready = true; });
     // sin duración conocida (resultado por artista): comprobar 90–660 s al cargar metadatos
-    a.addEventListener("loadedmetadata", () => { if (!track.duration && !(a.duration >= 90 && a.duration <= 660)) fail(); });
+    a.addEventListener("loadedmetadata", () => { if (!track.duration && !(a.duration >= 90 && a.duration <= (track.maxdur || 660))) fail(); });
     const info = document.createElement("div"); info.className = "bcinfo";
     const b = document.createElement("b"); b.textContent = track.title;
     const l1 = document.createElement("a"), l2 = document.createElement("a");

@@ -3,32 +3,50 @@
     "hardstyle": {
       "name": "Hardstyle",
       "include": [
-        "hardstyle"
+        "hardstyle",
+        "reverse bass"
       ],
       "exclude": [
-        "rawstyle",
-        "raw hardstyle",
-        "xtra raw",
-        "uptempo",
-        "frenchcore",
         "euphoric",
+        "melodic",
+        "uplifting",
+        "pop remix",
+        "wasted penguinz",
+        "da tweekaz",
+        "brennan heart",
+        "audiotricz",
+        "code black",
+        "raw",
+        "xtra raw",
+        "zaag",
+        "uptempo",
         "hardcore",
+        "piep kick",
+        "gearbox",
+        "spoontech",
+        "frenchcore",
         "jumpstyle"
       ],
+      "max_duration": 420,
       "queries": [
-        "hardstyle",
-        "hardstyle 2025",
-        "hardstyle official"
+        "classic hardstyle",
+        "early hardstyle",
+        "reverse bass hardstyle",
+        "hardstyle original mix",
+        "hardstyle extended mix"
       ],
       "artists": [
+        "Showtek",
+        "TNT",
+        "Technoboy",
+        "Tuneboy",
+        "DJ Isaac",
         "Headhunterz",
-        "Wildstylez",
-        "Brennan Heart",
-        "Coone",
-        "Zatox",
-        "Atmozfears",
-        "Hard Driver",
-        "Da Tweekaz"
+        "Noisecontrollers",
+        "Zany",
+        "The Prophet",
+        "Titanic Records",
+        "Saifam"
       ]
     },
     "rawstyle": {
@@ -36,7 +54,8 @@
       "include": [
         "rawstyle",
         "raw hardstyle",
-        "xtra raw"
+        "xtra raw",
+        "zaag"
       ],
       "exclude": [
         "euphoric",
@@ -62,29 +81,54 @@
     "euphoric": {
       "name": "Euphoric Hardstyle",
       "include": [
-        "euphoric"
+        "euphoric",
+        "melodic hardstyle",
+        "uplifting hardstyle",
+        "hardstyle bootleg"
       ],
       "exclude": [
-        "rawstyle",
-        "raw hardstyle",
+        "early hardstyle",
+        "classic hardstyle",
+        "reverse bass",
+        "oldschool",
+        "old school",
+        "2006",
+        "2007",
+        "2008",
+        "2009",
+        "raw",
         "xtra raw",
+        "aggressive",
+        "zaag",
         "uptempo",
+        "hardcore",
+        "gearbox",
+        "spoontech",
         "frenchcore",
-        "hardcore"
+        "yearmix"
       ],
+      "max_duration": 420,
       "queries": [
         "euphoric hardstyle",
-        "euphoric hardstyle 2025",
-        "euphoric hardstyle official"
+        "melodic hardstyle",
+        "uplifting hardstyle",
+        "euphoric hardstyle extended mix",
+        "hardstyle bootleg"
       ],
       "artists": [
-        "Harris & Ford",
-        "Devin Wild",
-        "Max Enforcer",
-        "Dual Damage",
-        "Toneshifterz",
-        "Sound Rush",
-        "D-Block & S-te-Fan"
+        "Wildstylez",
+        "Wasted Penguinz",
+        "Brennan Heart",
+        "Atmozfears",
+        "Da Tweekaz",
+        "Audiotricz",
+        "Code Black",
+        "Cyber",
+        "Sylence",
+        "Adrenalize",
+        "Demi Kanon",
+        "Lose Control Music",
+        "WE R Music"
       ]
     },
     "hardcore": {

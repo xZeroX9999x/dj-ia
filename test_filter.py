@@ -17,6 +17,21 @@ assert not keep(t("Rawstyle mix"), FLAT["rawstyle"])
 assert keep(t("Song (Rawstyle Remix)", 200), FLAT["rawstyle"])
 assert not keep(t("X - Y [Rawstyle]"), FLAT["hardstyle"])
 assert keep(t("X - Y [Hardstyle]"), FLAT["hardstyle"])
+assert not keep(t("X - Y [Hardstyle Zaag Kick]"), FLAT["hardstyle"]) and not keep(t("X - Zaagkick [Hardstyle]"), FLAT["hardstyle"])
+assert keep(t("X - Y (Zaags Kick Edit)"), FLAT["rawstyle"])
+H = FLAT["hardstyle"]
+assert keep(t("Showtek - FTS (Original Mix)", 300), H) and keep(t("Technoboy - Next Dimensional World (Extended Mix)", 400), H)
+assert not keep(t("Technoboy - X (Extended Mix)", 421), H) and keep(t("Warface - X", 600), FLAT["rawstyle"])
+for bad in ("Brennan Heart - X [Hardstyle]", "X - Y [Euphoric Hardstyle]", "X - Y [Rawphoric]", "X - Y (Melodic Hardstyle)",
+            "Hardstyle Mix 2010", "Hardstyle Radioshow Episode 12", "Showtek - X (Piep Kick Edit)", "Hardstyle Set"):
+    assert not keep(t(bad, 300), H), bad
+assert not keep(t("House Mix"), FLAT["rawstyle"]) and keep(t("Warface - X (Original Mix)"), FLAT["rawstyle"])
+E = FLAT["euphoric"]
+assert keep(t("Sylence - X (Extended Mix)", 300), E) and keep(t("X - Song (Hardstyle Bootleg)", 200), E) and keep(t("Wildstylez - X", 240), E)
+for bad in ("X - Y [Classic Hardstyle]", "X - Y (Euphoric Reverse Bass)", "Wildstylez - X (Rawphoric Edit)", "Euphoric Hardstyle 2008",
+            "Euphoric Hardstyle Yearmix 2024", "Euphoric Hardstyle Podcast Episode 5", "Showtek - X [Hardstyle]"):
+    assert not keep(t(bad, 300), E), bad
+assert not keep(t("Sylence - X (Extended Mix)", 421), E)
 assert not keep(t("Band - Song (Hardcore Punk)"), FLAT["hardcore"])
 assert not keep(t("Gabber Hardcore anthem"), FLAT["hardcorepunk"])
 assert not keep(t("Band - Song (Metalcore Deathcore)"), FLAT["metalcore"])

@@ -14,7 +14,8 @@ from engine import termux_call, ydl_opts
 BASE = Path(__file__).parent
 GENRES = json.loads((BASE / "genres.json").read_text(encoding="utf-8"))
 FLAT = {k: v for sec in GENRES.values() for k, v in sec.items()}
-MIX_RE = re.compile(r"\b(mix|megamix|set|live at|podcast|full album|album completo|compilation|hours?)\b")
+# "Original Mix" / "Extended Mix" son pistas sueltas, no sesiones
+MIX_RE = re.compile(r"\b((?<!original )(?<!extended )mix|megamix|set|live at|podcast|radio ?show|year ?mix|full album|album completo|compilation|hours?)\b")
 CACHE, LOCK, TTL = {}, threading.Lock(), 30 * 60
 
 
@@ -61,7 +62,7 @@ def keep(track, cfg, curated=False):
     d = track.get("duration")
     if d is None and track.get("verified"):  # sin duración conocida: se comprueba en el cliente
         pass
-    elif not d or not 90 <= d <= 660:
+    elif not d or not 90 <= d <= (cfg or {}).get("max_duration", 660):
         return False
     if not curated:
         if not (any(has(text, w) for w in cfg["include"]) or artist_ok(track, cfg)):
@@ -213,6 +214,8 @@ def get_tracks(genre, page=0):
         futs += [ex.submit(search_ytm, q, 20 + 10 * page) for q in qs]
         futs += [ex.submit(search_ytm, a, 10 + 5 * page, a) for a in dict.fromkeys(a for _, a in aq)]
         found = [t for f in futs for t in f.result()]
+    # misma canción en varias versiones (norm_title igual): gana Extended/Original Mix sobre Radio Edit
+    found.sort(key=lambda t: not re.search(r"\b(extended|original) mix\b", t["title"].lower()))
     res = []
     for t in found:
         k, tn = (t["source"], t["id"]), norm_title(t["title"])
@@ -220,6 +223,8 @@ def get_tracks(genre, page=0):
             continue
         seen.add(k)
         titles.add(tn)
+        if "max_duration" in cfg:
+            t["maxdur"] = cfg["max_duration"]  # el cliente lo usa si la duración solo se conoce al cargar
         res.append(mark_country(t, cfg))
     random.shuffle(res)
     with LOCK:
