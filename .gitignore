@@ -12,3 +12,5 @@ android/local.properties
 # copias que hace el workflow desde la raíz
 android/app/src/main/python/*
 !android/app/src/main/python/android_main.py
+
+android/debug.keystore
