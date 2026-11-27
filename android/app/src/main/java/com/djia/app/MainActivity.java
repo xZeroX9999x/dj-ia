@@ -37,6 +37,11 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // el reproductor de SoundCloud en móvil solo muestra "Play on SoundCloud / Listen in browser":
+        // nos identificamos como Chrome de escritorio (misma versión de Chrome del teléfono)
+        java.util.regex.Matcher chrome = java.util.regex.Pattern.compile("Chrome/[0-9.]+").matcher(s.getUserAgentString());
+        s.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + (chrome.find() ? chrome.group() : "Chrome/131.0.0.0") + " Safari/537.36");
         web.setWebViewClient(new WebViewClient());
         show("DJ IA: iniciando… (la primera vez tarda un poco)");
         setContentView(web);
