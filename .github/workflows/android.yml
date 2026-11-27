@@ -24,6 +24,12 @@ jobs:
         run: pip install numpy yt-dlp ytmusicapi && python test_filter.py
       - name: Copiar el código de la app al proyecto Android
         run: cp server.py engine.py doctor.py genres.json index.html android/app/src/main/python/
+      - name: Clave de firma (se genera solo si el repo aún no tiene una)
+        run: |
+          if [ ! -f android/debug.keystore ]; then
+            keytool -genkeypair -keystore android/debug.keystore -storepass android -alias androiddebugkey               -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "NEW_KEY=1" >> "$GITHUB_ENV"
+          fi
       - name: Compilar APK
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
@@ -31,9 +37,9 @@ jobs:
         with:
           name: dj-ia-apk
           path: android/app/build/outputs/apk/debug/*.apk
-      - name: Clave de firma generada (solo si el repo aún no tiene una)
-        if: hashFiles('android/debug.keystore') == ''
+      - name: Subir la clave nueva para guardarla en el repo
+        if: env.NEW_KEY == '1'
         uses: actions/upload-artifact@v4
         with:
           name: debug-keystore
-          path: ~/.android/debug.keystore
+          path: android/debug.keystore
