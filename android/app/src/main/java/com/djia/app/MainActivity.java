@@ -1,8 +1,11 @@
 package com.djia.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -23,7 +26,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        web = new WebView(this);
+        web = new WebView(this) {
+            // no avisar a la página de que se ocultó: si no, YouTube y los temporizadores se pausan en segundo plano
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE);
+            }
+        };
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -31,6 +40,10 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         show("DJ IA: iniciando… (la primera vez tarda un poco)");
         setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        Intent svc = new Intent(this, PlayService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+        else startService(svc);
         new Thread(this::boot).start();
     }
 
