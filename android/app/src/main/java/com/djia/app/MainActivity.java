@@ -20,11 +20,13 @@ public class MainActivity extends Activity {
     // distinto del 8000 de Termux para que ambos puedan correr a la vez
     static final int PORT = 8765;
     static boolean started = false;
+    static MainActivity current;
     WebView web;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        current = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this) {
             // no avisar a la página de que se ocultó: si no, YouTube y los temporizadores se pausan en segundo plano
@@ -79,6 +81,14 @@ public class MainActivity extends Activity {
     void show(String msg) {
         web.loadDataWithBaseURL(null, "<body style='background:#0a0818;color:#e8e6f5;font-family:sans-serif;padding:16px'><pre style='white-space:pre-wrap'>"
                 + TextUtils.htmlEncode(msg) + "</pre></body>", "text/html", "utf-8", null);
+    }
+
+    /** Pulsa un botón de la interfaz (id "pause" o "next"); lo usan los botones de la notificación. */
+    static void press(String id) {
+        MainActivity a = current;
+        if (a == null) return;
+        a.runOnUiThread(() -> a.web.evaluateJavascript(
+                "(b => b && b.click())(document.getElementById('" + id + "'))", null));
     }
 
     @Override

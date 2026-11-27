@@ -31,7 +31,9 @@ Cada push a `main` compila una APK en GitHub Actions (pestaña **Actions** → �
 
 - Lleva Python, yt-dlp, numpy y ytmusicapi dentro; la interfaz es la misma página web. Usa el puerto 8765, así que puede convivir con Termux (8000).
 - Sigue sonando al cambiar de app o bloquear la pantalla (servicio en primer plano con notificación "DJ IA"). Para apagarla del todo, quítala de las apps recientes.
-- Limitaciones de esta primera versión: no lleva ffmpeg (sin análisis de onda/beats, el BPM es aproximado) ni Node.js (YouTube Music puede fallar; SoundCloud y Bandcamp funcionan). Para todo completo, usa Termux.
+- El análisis de audio (onda, beats, BPM) usa los decodificadores de Android en lugar de ffmpeg.
+- La notificación "DJ IA" tiene botones **Pausa / Reanudar** y **Siguiente**.
+- Sin Node.js dentro: si YouTube Music falla, SoundCloud y Bandcamp siguen funcionando; para todo completo, Termux.
 
 ## Android (Termux): sigue sonando con la pantalla bloqueada
 
