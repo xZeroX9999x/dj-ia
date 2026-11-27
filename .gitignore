@@ -5,3 +5,10 @@ __pycache__/
 STATE.md
 loop-constraints.md
 *.pyc
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# copias que hace el workflow desde la raíz
+android/app/src/main/python/*
+!android/app/src/main/python/android_main.py

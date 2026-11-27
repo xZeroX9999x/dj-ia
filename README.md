@@ -25,6 +25,14 @@ DJ automático y local: eliges un **género** y mezcla canciones con crossfade, 
 
 Con este motor ("navegador") la música sale de las páginas incrustadas (SoundCloud, YouTube) y del reproductor del navegador; la pestaña debe seguir abierta.
 
+## Android (APK, sin Termux)
+
+Cada push a `main` compila una APK en GitHub Actions (pestaña **Actions** → último run de **APK Android** → artefacto `dj-ia-apk`). Instálala en el teléfono (permite "orígenes desconocidos") o con `adb install -r app-debug.apk`.
+
+- Lleva Python, yt-dlp, numpy y ytmusicapi dentro; la interfaz es la misma página web. Usa el puerto 8765, así que puede convivir con Termux (8000).
+- La pantalla se mantiene encendida mientras la app está abierta; "atrás" la manda al fondo sin cortar la música.
+- Limitaciones de esta primera versión: no lleva ffmpeg (sin análisis de onda/beats, el BPM es aproximado) ni Node.js (YouTube Music puede fallar; SoundCloud y Bandcamp funcionan). Para todo completo, usa Termux.
+
 ## Android (Termux): sigue sonando con la pantalla bloqueada
 
 1. Instala **Termux**, **Termux:API** y **Termux:Widget** desde [F-Droid](https://f-droid.org/) (las versiones de Google Play están desactualizadas).

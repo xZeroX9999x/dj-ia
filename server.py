@@ -604,7 +604,8 @@ def main():
     print(f"DJ IA (motor {MOTOR}) en http://127.0.0.1:{args.puerto}{k}")
     if args.red:
         print(f"En tu Wi-Fi: http://{lan_ip()}:{args.puerto}{k}")
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    if threading.current_thread() is threading.main_thread():  # en la APK corre en un hilo
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
