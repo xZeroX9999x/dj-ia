@@ -1,13 +1,17 @@
 import argparse, base64, hmac, json, os, random, re, secrets, shutil, signal, socket, subprocess, sys, tempfile, threading, time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+import html
+import urllib.request
 
 import numpy as np
 import yt_dlp
 
+import brain
 import doctor
 from engine import termux_call, ydl_opts
 
@@ -249,6 +253,212 @@ def session_tracks(cfg, prev, per=5, n_classic=2):
 
 
 def get_tracks(genre, page=0):
+    """Pistas de una página del género; en la página 0 entran también las canciones de Drive clasificadas en él."""
+    res = _get_tracks(genre, page)
+    return res + drive_for(genre) if page == 0 else res
+
+
+# --- Google Drive: carpetas compartidas por enlace; el cerebro (brain.py) decide el género de cada canción ---
+DRIVE_FOLDER = re.compile(r"^https://drive\.google\.com/drive/(?:u/\d+/)?folders/([\w-]{20,})")
+DRIVE_ID = re.compile(r"^[\w-]{20,80}$")
+DRIVE_ENTRY = re.compile(r'<div class="flip-entry" id="entry-([\w-]+)".*?<a href="([^"]+)".*?<div class="flip-entry-title">(.*?)</div>', re.S)
+AUDIO_EXT = {"mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"}
+DRIVE_FILE = BASE / "data" / "drive.json"
+DRIVE_LOCK = threading.Lock()
+DRIVE = {"folders": [], "tracks": {}, "artists": {}, "busy": "", "error": ""}  # artists: lo que enseñó el usuario
+
+
+def drive_url(fid):
+    return f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"
+
+
+def drive_load():
+    try:
+        DRIVE.update(json.loads(DRIVE_FILE.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+    DRIVE["busy"] = ""
+
+
+def drive_save():
+    DRIVE_FILE.parent.mkdir(exist_ok=True)
+    tmp = DRIVE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps({k: DRIVE[k] for k in ("folders", "tracks", "artists")}, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, DRIVE_FILE)
+
+
+def drive_list(folder_id):
+    """Audios de una carpeta compartida por enlace y de sus subcarpetas: [(id, nombre)]."""
+    # shortcut: lee la vista pública embebida de Drive (HTML, sin clave de API; el extractor de carpetas de yt-dlp
+    # devuelve HTTP 400); si Google la cambia, pasar a la API de Drive con clave propia
+    out, todo, seen = [], [folder_id], set()
+    while todo and len(seen) < 200:  # tope de subcarpetas
+        fid = todo.pop()
+        seen.add(fid)
+        req = urllib.request.Request(f"https://drive.google.com/embeddedfolderview?id={fid}", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as h:
+            page = h.read().decode("utf-8", "replace")
+        if "flip-entries" not in page:
+            if fid == folder_id:
+                raise RuntimeError("la carpeta no es pública")
+            continue
+        for eid, href, title in DRIVE_ENTRY.findall(page):
+            name = html.unescape(title)
+            if "/drive/folders/" in href:
+                if eid not in seen:
+                    todo.append(eid)
+            elif name.rsplit(".", 1)[-1].lower() in AUDIO_EXT:
+                out.append((eid, name))
+    return out
+
+
+def drive_track(fid, name):
+    base = name.rsplit(".", 1)[0] if "." in name else name
+    base = " ".join(re.sub(r"^\d{1,5}[\s._-]+", "", base).replace("_", " ").split())  # "01 - Artista - Tema" -> "Artista - Tema"
+    parts = re.split(r"\s+[-–]\s+", base, maxsplit=1)
+    return {"source": "gdrive", "id": fid, "title": base, "uploader": parts[0] if len(parts) == 2 else "Google Drive",
+            "duration": None, "verified": True, "url": drive_url(fid), "genre": None, "by": None, "brain": None}
+
+
+def drive_learned():
+    return [(t["genre"], t["brain"]) for t in DRIVE["tracks"].values() if t["by"] == "tú" and t["brain"]]
+
+
+def drive_classify():
+    """Decide sin escuchar (nombre, luego artista) todo lo que no corrigió el usuario. Llamar con DRIVE_LOCK."""
+    tracks = DRIVE["tracks"].values()
+    known = set(brain.ARTISTS) | set(DRIVE["artists"]) | {
+        a for t in tracks if t["uploader"] != "Google Drive" for a in brain.track_artists(t, ())}
+    for t in tracks:
+        t["artists"] = brain.track_artists(t, known)
+        if t["by"] == "tú":
+            continue
+        g = brain.by_name(t, FLAT, keep)
+        if g:
+            t["genre"], t["by"] = g, "nombre"
+            continue
+        g = brain.by_artist(t["artists"], DRIVE["artists"])
+        if g:
+            t["genre"], t["by"] = g, "artista"
+        elif t["by"] != "audio":
+            t["genre"], t["by"] = None, None
+
+
+def drive_scan(url):
+    """Hilo: lista la carpeta y decide por nombre y artista (sin descargar audio)."""
+    try:
+        files = drive_list(DRIVE_FOLDER.match(url).group(1))
+        with DRIVE_LOCK:
+            if url not in DRIVE["folders"]:
+                DRIVE["folders"].append(url)
+            for fid, name in files:
+                if fid not in DRIVE["tracks"]:
+                    DRIVE["tracks"][fid] = dict(drive_track(fid, name), folder=url)
+            drive_classify()
+            drive_save()
+    except Exception as ex:
+        with DRIVE_LOCK:
+            DRIVE["error"] = f"No pude leer la carpeta (¿está compartida con «cualquier persona con el enlace»?): {ex}"[:300]
+    finally:
+        with DRIVE_LOCK:
+            DRIVE["busy"] = ""
+
+
+def drive_listen():
+    """Hilo: el cerebro escucha (descarga y analiza) las canciones que siguen sin género, una cada vez."""
+    try:
+        with DRIVE_LOCK:
+            todo = [t for t in DRIVE["tracks"].values() if not t["by"] and not t.get("failed")]
+        for i, t in enumerate(todo, 1):
+            with DRIVE_LOCK:
+                if DRIVE.get("stop"):
+                    break
+                DRIVE["busy"] = f"Escuchando {i}/{len(todo)}: {t['title']}"
+            try:
+                an = get_analysis("gdrive", t["id"], drive_url(t["id"]))
+                feat = an.get("brain")
+                with DRIVE_LOCK:
+                    if not t["by"]:  # nadie la decidió mientras tanto
+                        t["genre"], t["by"] = (brain.by_audio(feat, drive_learned()) if feat else None), "audio"
+                    t["brain"], t["duration"] = feat, int(an.get("duration") or 0) or None
+                    drive_save()
+            except Exception as ex:
+                print(f"drive {t['id']}: {ex}", file=sys.stderr)
+                with DRIVE_LOCK:
+                    t["failed"] = True
+                    drive_save()
+    finally:
+        with DRIVE_LOCK:
+            DRIVE["busy"], DRIVE["stop"] = "", False
+
+
+def drive_for(genre):
+    with DRIVE_LOCK:
+        return [dict(t) for t in DRIVE["tracks"].values() if t["genre"] == genre and not t.get("failed")]
+
+
+def drive_state():
+    with DRIVE_LOCK:
+        tr = sorted(DRIVE["tracks"].values(), key=lambda t: t["title"].lower())
+        todo = Counter(t["artists"][0] for t in tr if not t["by"] and t.get("artists"))
+        return {"folders": DRIVE["folders"], "busy": DRIVE["busy"], "error": DRIVE["error"],
+                "artists_todo": todo.most_common(150),  # el usuario puede decidir un artista entero de una vez
+                "tracks": [{"id": t["id"], "title": t["title"], "genre": t["genre"], "by": t["by"],
+                            "failed": bool(t.get("failed")), "why": brain.explain(t["brain"])} for t in tr]}
+
+
+def drive_control(d):
+    """POST /api/drive. Acciones: agregar {url} · escuchar · parar · genero {id, genero} · artista {artista, genero} · quitar {url}.
+    Devuelve un mensaje de error o None."""
+    a = d.get("accion") if isinstance(d, dict) else None
+    if a in ("agregar", "escuchar"):
+        url = str(d.get("url") or "").strip()
+        if a == "agregar" and not DRIVE_FOLDER.match(url):
+            return "Enlace de carpeta de Google Drive no válido"
+        with DRIVE_LOCK:
+            if DRIVE["busy"]:
+                return "Estoy ocupado con la carpeta; espera a que termine"
+            DRIVE["busy"], DRIVE["error"] = ("Leyendo la carpeta…" if a == "agregar" else "Empezando a escuchar…"), ""
+        if a == "agregar":
+            threading.Thread(target=drive_scan, args=(url,), daemon=True).start()
+        else:
+            threading.Thread(target=drive_listen, daemon=True).start()
+    elif a == "parar":
+        with DRIVE_LOCK:
+            DRIVE["stop"] = True
+    elif a == "genero":
+        g = d.get("genero")
+        with DRIVE_LOCK:
+            t = DRIVE["tracks"].get(str(d.get("id")))
+            if not t or (g is not None and (g not in FLAT or "stages" in FLAT[g])):
+                return "Canción o género no válido"
+            t["genre"], t["by"] = g, ("tú" if g else None)
+            if g and t.get("artists"):  # aprende el artista: sus otras canciones (no corregidas) lo siguen
+                DRIVE["artists"][t["artists"][0]] = g
+            drive_classify()
+            drive_save()
+    elif a == "artista":  # género de un artista entero (lo aprende para todas sus canciones no corregidas)
+        g, art = d.get("genero"), brain.norm(str(d.get("artista") or ""))
+        if not art or g not in FLAT or "stages" in FLAT[g]:
+            return "Artista o género no válido"
+        with DRIVE_LOCK:
+            DRIVE["artists"][art] = g
+            drive_classify()
+            drive_save()
+    elif a == "quitar":  # olvida la carpeta y sus canciones
+        url = d.get("url")
+        with DRIVE_LOCK:
+            if url not in DRIVE["folders"]:
+                return "Carpeta no encontrada"
+            DRIVE["folders"].remove(url)
+            DRIVE["tracks"] = {k: t for k, t in DRIVE["tracks"].items() if t.get("folder") != url}
+            drive_save()
+    else:
+        return "Acción no válida"
+    return None
+
+
+def _get_tracks(genre, page=0):
     key = (genre, page)
     with LOCK:
         c = CACHE.get(key)
@@ -311,6 +521,8 @@ FF_OUT = ["-t", "660", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
 
 def validate(source, vid, url):
     """URL a analizar, o None si la petición no es válida (anti-SSRF)."""
+    if source == "gdrive" and DRIVE_ID.match(vid or ""):
+        return drive_url(vid)
     if source == "ytmusic" and YT_ID.match(vid or ""):
         return f"https://www.youtube.com/watch?v={vid}"
     if source == "bandcamp" and SAFE_ID.match(vid or "") and BC_URL.match(url or ""):
@@ -423,7 +635,8 @@ def analyze(pcm, sr, hint=None):
     b64 = lambda a: base64.b64encode((a * 255).astype(np.uint8).tobytes()).decode()
     return {"fps": FPS, "duration": round(total / sr, 1), "bpm": round(float(bpm), 1), "beats": beats,
             "start": round(float(start), 1), "end": round(float(end), 1),
-            "bands": b64(bands), "rms": b64(rms), "wave": [int(v) for v in w / max(w.max(), 1e-9) * 255]}
+            "bands": b64(bands), "rms": b64(rms), "wave": [int(v) for v in w / max(w.max(), 1e-9) * 255],
+            "brain": brain.features(pcm[:total], sr, bpm)}
 
 
 def _pcm(args):
@@ -448,16 +661,51 @@ def decode(url):
         return _pcm(FFMPEG + ["-i", os.path.join(d, os.listdir(d)[0])] + FF_OUT)
 
 
+AN_VER, CACHE_MAX = "_v7.json", 300 * 1024 * 1024  # tope de la caché de análisis: 300 MB
+
+
+def cache_prune(limit=CACHE_MAX):
+    """Borra análisis de versiones viejas y, si la caché pasa del tope, los menos usados primero."""
+    try:
+        files = list(CACHE_DIR.glob("*.json"))
+    except OSError:
+        return
+    keep = []
+    for p in files:
+        try:
+            if p.name.endswith(AN_VER):
+                st = p.stat()
+                keep.append((st.st_mtime, st.st_size, p))
+            else:
+                p.unlink()
+        except OSError:
+            pass
+    total = sum(s for _, s, _ in keep)
+    for _, s, p in sorted(keep, key=lambda x: x[0]):  # el más antiguo (menos usado) primero
+        if total <= limit:
+            break
+        try:
+            p.unlink()
+            total -= s
+        except OSError:
+            pass
+
+
 def get_analysis(source, vid, url, hint=0):
-    f = CACHE_DIR / f"{source}_{vid}_v6.json"
+    f = CACHE_DIR / f"{source}_{vid}{AN_VER}"
     with KEYLOCKS.setdefault(f.name, threading.Lock()):
         if f.exists():
-            return json.loads(f.read_text(encoding="utf-8"))
+            try:
+                os.utime(f)  # marca de uso: el tope borra primero lo que no suena hace tiempo
+                return json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass  # borrado por el tope entretanto o corrupto: se vuelve a analizar
         with SEM:
             res = analyze(decode(url), SR, hint)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(res), encoding="utf-8")  # solo números, nunca audio
-        return res
+    cache_prune()
+    return res
 
 
 TOKEN, ENGINE, MOTOR = None, None, "navegador"  # token (solo con --red), motor mpv y nombre del motor
@@ -570,13 +818,16 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if not self.authorized(u):
             return self.unauthorized()
-        if u.path != "/api/control":
+        if u.path not in ("/api/control", "/api/drive"):
             return self.js(404, {"error": "No encontrado"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
             d = json.loads(self.rfile.read(min(n, 8192)) or b"null")
         except (ValueError, OSError):
             return self.js(400, {"error": "JSON no válido"})
+        if u.path == "/api/drive":
+            err = drive_control(d)
+            return self.js(400, {"error": err}) if err else self.js(200, drive_state())
         err = validate_control(d)
         if err:
             return self.js(400, {"error": err})
@@ -625,6 +876,32 @@ class H(BaseHTTPRequestHandler):
                 self.js(200, {"url": url, "tracks": bc_expand(url)})
             except Exception as ex:
                 self.js(502, {"error": str(ex)})
+        elif u.path == "/api/drive":
+            self.js(200, drive_state())
+        elif u.path == "/api/gdrive":  # puente de audio: Drive da 403 a <audio> incrustado en otra página
+            fid = (parse_qs(u.query).get("id") or [""])[0]
+            with DRIVE_LOCK:
+                ok = DRIVE_ID.match(fid) and fid in DRIVE["tracks"]  # solo archivos de las carpetas añadidas
+            if not ok:
+                return self.js(404, {"error": "Canción de Drive desconocida"})
+            hdr, sent = {"User-Agent": "Mozilla/5.0"}, False
+            if self.headers.get("Range"):
+                hdr["Range"] = self.headers["Range"]
+            try:
+                with urllib.request.urlopen(urllib.request.Request(drive_url(fid), headers=hdr), timeout=30) as r:
+                    sent = True
+                    self.send_response(r.status)
+                    for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+                        if r.headers.get(k):
+                            self.send_header(k, r.headers[k])
+                    self.end_headers()
+                    shutil.copyfileobj(r, self.wfile, 64 * 1024)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # el reproductor cortó (salto o cambio de canción)
+            except Exception as ex:
+                print(f"gdrive {fid}: {ex}", file=sys.stderr)
+                if not sent:
+                    self.js(502, {"error": str(ex)})
         elif u.path == "/api/analysis":
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             url = validate(q.get("source"), q.get("id"), q.get("url"))
@@ -659,6 +936,8 @@ def main():
         print(doctor.table(rep))
         print("Arréglalo con:", doctor.fix_command())
     TOKEN = secrets.token_urlsafe(16) if args.red else None
+    drive_load()
+    threading.Thread(target=cache_prune, daemon=True).start()  # limpia análisis viejos al arrancar
     if MOTOR == "mpv":
         exe = find_mpv(args.mpv)
         if not exe:

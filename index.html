@@ -26,7 +26,15 @@ button:hover,button.on{background:#0ff;color:#07050f;box-shadow:0 0 10px #0ff}
 .sec h3{color:#f0f;text-shadow:0 0 8px #f0f;font-size:14px;margin:10px 0 2px}
 .sec button{color:#f0f;border-color:#f0f}
 .sec button:hover,.sec button.on{background:#f0f;color:#07050f;box-shadow:0 0 10px #f0f}
-#bcsec{margin-top:10px;font-size:13px}
+#bcsec,#gdsec{margin-top:10px;font-size:13px}
+#gdsec h3{color:#0ff;font-size:14px;margin:6px 0}
+#gdsec p{color:#8a86a8;margin:2px 0 6px}
+#gdsec input{background:#0a0818;color:#e8e6f5;border:1px solid #444;padding:4px 6px;border-radius:4px;width:min(420px,70vw)}
+#gdsec select{background:#0a0818;color:#e8e6f5;border:1px solid #444;border-radius:4px}
+.gdl{max-height:40vh;overflow:auto;padding-left:0;list-style:none}
+.gdl li{margin:4px 0}
+.gdl small{color:#8a86a8;display:block}
+#gdsec h4{color:#0ff;font-size:13px;margin:10px 0 2px}
 #bcsec h3{color:#f0f;font-size:14px;margin:6px 0}
 #bcsec p{color:#8a86a8;margin:2px 0 6px}
 #bcsec input{background:#0a0818;color:#e8e6f5;border:1px solid #444;padding:4px 6px;border-radius:4px;width:min(420px,70vw)}
@@ -119,6 +127,19 @@ button:hover,button.on{background:#0ff;color:#07050f;box-shadow:0 0 10px #0ff}
   <details id="qd"><summary>Cola</summary><div id="queue"></div></details>
 </div>
 <div id="gpanel" hidden><div id="genres"></div>
+  <div id="gdsec">
+    <h3>☁️ Mi música de Google Drive</h3>
+    <p>Comparte la carpeta como «Cualquier persona con el enlace» y pega aquí su enlace. El cerebro del DJ escucha cada canción
+      (BPM, drops y partes de descanso) y la pone en su género; si se equivoca, corrígela y aprenderá de ti.</p>
+    <label>Carpeta de Drive <input id="gdurl" type="url" placeholder="https://drive.google.com/drive/folders/…"></label>
+    <button id="gdadd" aria-label="Añadir carpeta de Google Drive">Añadir</button>
+    <div id="gdstat" aria-live="polite"></div>
+    <button id="gdlisten" hidden></button>
+    <h4 id="gdartsh" hidden>Artistas sin género: elige uno y todas sus canciones se clasifican</h4>
+    <ul id="gdarts" class="gdl"></ul>
+    <label>Buscar canción <input id="gdfind" type="search" placeholder="artista o título (vacío: las que no tienen género)"></label>
+    <ul id="gdlist" class="gdl"></ul>
+  </div>
   <div id="bcsec" hidden>
     <h3>📦 Bandcamp de este género</h3>
     <p>Pega la página de Bandcamp de un artista o sello (p. ej. https://artista.bandcamp.com) para mezclar su música aquí.</p>
@@ -180,7 +201,7 @@ const mk = L => ({ L, el: $("box" + L), wv: $("wv" + L), leds: [...$("mt" + L).c
   // vol = master × ganancia del crossfader; el volumen final aplica además fader, trim y kill (tope 100)
   apply() {
     this.out = Math.min(100, this.vol * this.fd * this.trim * (this.kill ? 0 : 1));
-    try { if (this.player) this.track.source === "bandcamp" ? this.player.volume = this.out / 100 : this.player.setVolume(this.out); } catch (e) {}
+    try { if (this.player) AUD(this.track) ? this.player.volume = this.out / 100 : this.player.setVolume(this.out); } catch (e) {}
   },
   setVolume(v) { this.vol = v; this.apply(); } });
 const decks = { A: mk("A"), B: mk("B") };
@@ -301,7 +322,8 @@ function recycle() {
 }
 // fuentes: SoundCloud (widget), YouTube Music (IFrame API) y Bandcamp (<audio>); sin saltos: las pistas suenan de 0 al final real
 // (los únicos seeks son CUE y el clic en la onda). Solo YouTube Music y Bandcamp permiten cambiar el tempo.
-const SRC = { soundcloud: "SC", ytmusic: "YTM", bandcamp: "BC" };
+const SRC = { soundcloud: "SC", ytmusic: "YTM", bandcamp: "BC", gdrive: "GD" };
+const AUD = t => t.source === "bandcamp" || t.source === "gdrive"; // se tocan con <audio>
 const tempoOk = d => !!d.track && (MPV || d.track.source !== "soundcloud"); // con mpv todas las fuentes admiten tempo
 // artistas destacados (Chile / Argentina): bandera junto al título y orden de cola
 const GCFG = {}, FLAG = { CL: "🇨🇱", AR: "🇦🇷" }, COUNTRY = { CL: "Chile", AR: "Argentina" };
@@ -323,7 +345,7 @@ function renderQueue() {
 }
 
 function clearDeck(d) {
-  if (d.track && d.track.source === "bandcamp" && d.player) { d.player.pause(); d.player.removeAttribute("src"); d.player.load(); }
+  if (d.track && AUD(d.track) && d.player) { d.player.pause(); d.player.removeAttribute("src"); d.player.load(); }
   d.tk++; d.track = null; d.player = null; d.started = false; d.pos = d.dur = 0; d.wave = null; d.el.innerHTML = "";
   d.cue = 0; d.rate = 1; d.hold = false; $("tp" + d.L).value = 0;
   d.an = null; d.anState = "none"; d.incoming = false; d.syncDone = false; d.preload = d.ready = false; d.glide = null;
@@ -365,7 +387,7 @@ function load(d, track, vol, pre) {
           events: { ...ev, onReady: e => { d.apply(); e.target.cueVideoById(track.id); } } })
       : new YT.Player(div, { videoId: track.id, width: "100%", height: "100%", playerVars: { autoplay: 1, controls: 1 },
           events: { ...ev, onReady: () => d.apply() } });
-  } else if (track.source === "bandcamp") {
+  } else if (AUD(track)) {
     // <audio> sin crossOrigin; la URL del stream (caduca) se pide en el momento
     const a = d.player = new Audio();
     a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = false; // tempo como un plato
@@ -379,11 +401,14 @@ function load(d, track, vol, pre) {
     const b = document.createElement("b"); b.textContent = track.title;
     const l1 = document.createElement("a"), l2 = document.createElement("a");
     l1.href = track.url; l1.textContent = "Bandcamp";
-    l2.href = new URL(track.url).origin; l2.textContent = "Apoya a " + track.uploader + " en Bandcamp";
+    l2.href = track.url.startsWith("https://") ? new URL(track.url).origin : "#"; l2.textContent = "Apoya a " + track.uploader + " en Bandcamp";
     for (const l of [l1, l2]) { l.target = "_blank"; l.rel = "noopener"; }
-    info.append(b, document.createElement("br"), track.uploader, document.createElement("br"), l1, document.createElement("br"), l2);
+    if (track.source === "gdrive") info.append(b, document.createElement("br"), "☁️ Tu Google Drive · " + (GCFG[track.genre] ? GCFG[track.genre].name : ""));
+    else info.append(b, document.createElement("br"), track.uploader, document.createElement("br"), l1, document.createElement("br"), l2);
     d.el.appendChild(info);
-    fetch("/api/stream?" + new URLSearchParams({ source: "bandcamp", url: track.url })).then(r => r.json()).then(j => {
+    // Drive: por el puente del servidor (Drive no deja tocarlo incrustado); Bandcamp: URL fresca en el momento
+    (track.source === "gdrive" ? Promise.resolve({ stream: "/api/gdrive?id=" + encodeURIComponent(track.id) })
+      : fetch("/api/stream?" + new URLSearchParams({ source: "bandcamp", url: track.url })).then(r => r.json())).then(j => {
       if (tk !== d.tk) return;
       if (!j.stream) throw 0;
       a.src = j.stream; d.apply();
@@ -479,7 +504,7 @@ function poll() {
     try {
       if (d.track.source === "ytmusic") {
         if (p.getCurrentTime) { d.pos = p.getCurrentTime(); d.dur = p.getDuration() || d.dur; }
-      } else if (d.track.source === "bandcamp") {
+      } else if (AUD(d.track)) {
         d.pos = p.currentTime; if (isFinite(p.duration)) d.dur = p.duration;
       } else {
         p.getPosition(ms => { d.pos = ms / 1000; });
@@ -580,7 +605,7 @@ $("pause").onclick = () => {
 function drive(d, play) {
   try {
     if (d.track.source === "ytmusic") play ? d.player.playVideo() : d.player.pauseVideo();
-    else if (d.track.source === "bandcamp") play ? d.player.play().catch(() => {}) : d.player.pause();
+    else if (AUD(d.track)) play ? d.player.play().catch(() => {}) : d.player.pause();
     else play ? d.player.play() : d.player.pause();
   } catch (e) {}
 }
@@ -588,7 +613,7 @@ function seek(d, s) {
   if (MPV) { ctl("seek", d.L, s); d.pos = d.ipNow = s; return; }
   try {
     if (d.track.source === "ytmusic") d.player.seekTo(s, true);
-    else if (d.track.source === "bandcamp") d.player.currentTime = s;
+    else if (AUD(d.track)) d.player.currentTime = s;
     else d.player.seekTo(s * 1000);
   } catch (er) {}
   d.pos = d.ipNow = s;
@@ -599,7 +624,7 @@ function setRate(d, want) {
   if (!d.player || !tempoOk(d)) return;
   try {
     let r;
-    if (d.track.source === "bandcamp") { r = Math.max(0.5, Math.min(2, want)); d.player.playbackRate = r; }
+    if (AUD(d.track)) { r = Math.max(0.5, Math.min(2, want)); d.player.playbackRate = r; }
     else {
       r = d.player.getAvailablePlaybackRates().reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
       d.player.setPlaybackRate(r);
@@ -1000,6 +1025,70 @@ async function fadeOutDecks() {
   }
 }
 
+// --- Google Drive + cerebro ---
+const BY = { nombre: "por el nombre", artista: "por el artista", audio: "escuchando el audio", "tú": "corregido por ti" };
+let gdTimer = null, gdLast = null;
+const genreSel = (label, cur, empty, onpick) => {
+  const sel = document.createElement("select"); sel.setAttribute("aria-label", label);
+  sel.add(new Option(empty, ""));
+  for (const [k, c] of Object.entries(GCFG)) if (!c.stages && HARD.has(k)) sel.add(new Option(c.name, k, false, k === cur));
+  sel.onchange = () => onpick(sel.value || null);
+  return sel;
+};
+const capWords = s => s.replace(/\b\w/g, c => c.toUpperCase());
+function renderDrive(st) {
+  gdLast = st;
+  const by = {}, pend = st.tracks.filter(t => !t.genre && !t.failed).length;
+  st.tracks.forEach(t => { if (t.genre) by[t.genre] = (by[t.genre] || 0) + 1; });
+  $("gdstat").textContent = st.error || st.busy || (st.tracks.length ? `${st.tracks.length} canciones · ${pend} sin género · ` +
+    Object.entries(by).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${GCFG[g] ? GCFG[g].name : g} ${n}`).join(" · ") : "");
+  const listening = /^Escuchando|Empezando a escuchar/.test(st.busy);
+  $("gdlisten").hidden = !st.tracks.length || (!pend && !listening) || (st.busy && !listening);
+  $("gdlisten").textContent = listening ? "⏹ Parar de escuchar" : `🎧 Escuchar las ${pend} sin género (descarga cada canción)`;
+  // artistas sin género: elegir uno clasifica todas sus canciones
+  $("gdarts").innerHTML = "";
+  $("gdartsh").hidden = !st.artists_todo.length;
+  for (const [a, n] of st.artists_todo) {
+    const li = document.createElement("li");
+    li.append(`${capWords(a)} (${n}) `, genreSel("Género del artista " + a, null, "— elegir género —",
+      g => g && driveCall({ accion: "artista", artista: a, genero: g })));
+    $("gdarts").appendChild(li);
+  }
+  renderSongs();
+  clearTimeout(gdTimer);
+  if (st.busy) gdTimer = setTimeout(loadDrive, 3000); // mientras trabaja, se refresca solo
+}
+// canciones: solo las que coinciden con el buscador (máx. 100), para no colgar el teléfono con miles
+function renderSongs() {
+  const st = gdLast, q = $("gdfind").value.trim().toLowerCase();
+  $("gdlist").innerHTML = "";
+  if (!st) return;
+  const rows = st.tracks.filter(t => q ? t.title.toLowerCase().includes(q) : !t.genre).slice(0, 100);
+  for (const t of rows) {
+    const li = document.createElement("li");
+    const sm = document.createElement("small");
+    sm.textContent = (t.by ? BY[t.by] || t.by : t.failed ? "" : "sin género") + (t.why ? " · " + t.why : "");
+    li.append(t.title + " ", genreSel("Género de " + t.title, t.genre, t.failed ? "⚠ no se pudo leer" : "— sin clasificar —",
+      g => driveCall({ accion: "genero", id: t.id, genero: g })), sm);
+    $("gdlist").appendChild(li);
+  }
+}
+$("gdfind").oninput = renderSongs;
+$("gdlisten").onclick = () => driveCall({ accion: /^⏹/.test($("gdlisten").textContent) ? "parar" : "escuchar" });
+async function loadDrive() { try { renderDrive(await (await fetch("/api/drive")).json()); } catch (e) {} }
+async function driveCall(body) {
+  try {
+    const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.error) $("gdstat").textContent = j.error; else renderDrive(j);
+  } catch (e) { $("gdstat").textContent = "Error hablando con el servidor."; }
+}
+$("gdadd").onclick = () => {
+  const u = $("gdurl").value.trim();
+  if (!/^https:\/\/drive\.google\.com\/drive\/(u\/\d+\/)?folders\/[\w-]{20,}/.test(u)) { $("gdstat").textContent = "Pega el enlace de una carpeta de Google Drive."; return; }
+  $("gdurl").value = ""; driveCall({ accion: "agregar", url: u });
+};
+const HARD = new Set();
 // el <details> de Géneros alterna el panel (que vive fuera para ocupar todo el ancho)
 $("gpanel0").ontoggle = () => { $("gpanel").hidden = !$("gpanel0").open; };
 fetch("/api/genres").then(r => r.json()).then(g => {
@@ -1008,6 +1097,7 @@ fetch("/api/genres").then(r => r.json()).then(g => {
     div.innerHTML = `<h3>${sec}</h3>`;
     for (const [key, cfg] of Object.entries(items)) {
       GCFG[key] = cfg;
+      if (sec === "Hard Dance") HARD.add(key);
       const b = document.createElement("button"); b.textContent = cfg.name;
       b.setAttribute("aria-label", "Género " + cfg.name);
       b.onclick = () => { pick(key, cfg.name, b); $("gpanel0").open = false; };
@@ -1016,6 +1106,7 @@ fetch("/api/genres").then(r => r.json()).then(g => {
     $("genres").appendChild(div);
   }
   $("gpanel0").open = true;
+  loadDrive();
 });
 </script>
 </body>

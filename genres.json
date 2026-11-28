@@ -263,7 +263,9 @@
       "exclude": [
         "euphoric",
         "uptempo",
-        "frenchcore"
+        "frenchcore",
+        "rawphoric",
+        "melodic raw"
       ],
       "queries": [
         "rawstyle",
@@ -276,9 +278,43 @@
         "Anderex",
         "Act of Rage",
         "Sub Sonik",
-        "Vertile",
         "Rooler",
         "Rebelion"
+      ]
+    },
+    "rawphoric": {
+      "name": "Rawphoric",
+      "include": [
+        "rawphoric",
+        "euphoric raw",
+        "euphoric rawstyle",
+        "melodic raw",
+        "melodic rawstyle"
+      ],
+      "exclude": [
+        "uptempo",
+        "hardcore",
+        "frenchcore",
+        "xtra raw",
+        "spoontech",
+        "zaag"
+      ],
+      "max_duration": 420,
+      "queries": [
+        "rawphoric",
+        "euphoric rawstyle",
+        "melodic rawstyle",
+        "rawphoric 2025"
+      ],
+      "artists": [
+        "Vertile",
+        "Ecstatic",
+        "D-Sturb",
+        "Sub Zero Project",
+        "Phuture Noize",
+        "Aversion",
+        "Malice",
+        "Kruelty"
       ]
     },
     "euphoric": {

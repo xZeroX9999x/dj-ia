@@ -225,3 +225,57 @@ arts = [artist_key(x) for x in out]
 assert len(arts) == len(set(arts))
 nxt = session_tracks(S, out)
 assert not {artist_key(x) for x in nxt} & set(arts)  # la página siguiente tampoco repite artistas
+
+# Cerebro + Google Drive
+import brain
+import numpy as np
+FULL = {k: v for s in G.values() for k, v in s.items()}
+nm = lambda title: brain.by_name(server.drive_track("x" * 25, title), FULL, keep)
+assert nm("Warface - Wake Up.mp3") == "rawstyle" and nm("01 - Vertile - Still Happy.flac") == "rawphoric"
+assert nm("Brennan Heart - Imaginary.mp3") == "euphoric" and nm("Showtek - FTS.m4a") == "hardstyle"
+assert nm("Song X [Rawphoric].mp3") == "rawphoric" and nm("Angerfist - Raise Your Fist.mp3") == "hardcore"
+assert nm("pista sin nombre 12.mp3") is None
+dt = server.drive_track("y" * 25, "03_Rooler_-_Pump_It.mp3")
+assert dt["title"] == "Rooler - Pump It" and dt["uploader"] == "Rooler" and dt["url"].startswith("https://drive.usercontent.google.com/")
+f = lambda bpm, c=0.5, h=0.39: {"bpm": bpm, "chord_b": c, "hi_d": h, "breaks": 0.3, "long_break": 20}
+assert brain.by_audio(f(200)) == "uptempo" and brain.by_audio(f(170)) == "hardcore" and brain.by_audio(f(120)) is None
+assert brain.by_audio(f(75)) == brain.by_audio(f(150))  # tempo medido a la mitad
+assert brain.by_audio(f(145, 0.42, 0.34)) == "hardstyle" and brain.by_audio(f(150, 0.62, 0.37)) == "euphoric"
+assert brain.by_audio(f(158, 0.43, 0.45)) == "rawstyle"
+# aprende: con correcciones suficientes, un sonido así pasa al género que dice el usuario
+assert brain.by_audio(f(158, 0.43, 0.45), [("euphoric", f(158, 0.43, 0.45))] * 30) == "euphoric"
+# características sobre audio sintético: bombo a 150 BPM con un break sin bombo en medio
+sr = server.SR; tt = np.arange(sr * 60) / sr
+kick = np.sin(2 * np.pi * 55 * tt) * (np.mod(tt, 60 / 150) < 0.08)
+kick[sr * 20:sr * 40] = 0
+x = kick + 0.3 * np.sin(2 * np.pi * 440 * tt)
+ft = brain.features(x, sr, 150.0)
+assert 0.2 < ft["breaks"] < 0.5 and 15 <= ft["long_break"] <= 25, ft
+assert server.validate("gdrive", "z" * 25, None).endswith("id=" + "z" * 25 + "&export=download&confirm=t")
+assert server.validate("gdrive", "../etc", None) is None
+assert server.drive_control({"accion": "agregar", "url": "https://evil.com/drive/folders/" + "a" * 30})
+assert server.drive_control({"accion": "genero", "id": "nope", "genero": "rawstyle"})
+assert server.drive_control({"accion": "x"}) == "Acción no válida"
+# artistas: con o sin guion, con comas y acentos; el usuario decide un artista entero
+known = {"radical redemption", "act of rage", "rebelion", "phuture noize"}
+ta = lambda title: brain.track_artists(server.drive_track("q" * 25, title + ".flac"), known)
+assert ta("3134 - Radical Redemption, Act of Rage & GLDY LX Redemption & Rage") == ["radical redemption"]
+assert ta("5482 - Phuture Noize Who Is She") == ["phuture noize"] and ta("0001 - Rebelión - X") == ["rebelion"]
+assert ta("4987 -Sparkz Hey Boss") == []
+assert brain.by_artist(["dr peacock"], {}) == "frenchcore" and brain.by_artist(["dr peacock"], {"dr peacock": "hardcore"}) == "hardcore"
+assert brain.norm("Dr. Peacock") == "dr peacock" and brain.norm("Rebelión") == "rebelion"
+assert server.drive_control({"accion": "artista", "artista": "x", "genero": "sesion"})
+assert server.drive_control({"accion": "artista", "artista": "", "genero": "rawstyle"})
+# caché de análisis: fuera versiones viejas y, sobre el tope, primero lo menos usado
+import os, tempfile, time as _t
+from pathlib import Path as _P
+with tempfile.TemporaryDirectory() as td:
+    old_dir, server.CACHE_DIR = server.CACHE_DIR, _P(td)
+    (_P(td) / "x_a_v5.json").write_text("v" * 10)
+    for i, n in enumerate(("viejo", "medio", "nuevo")):
+        p = _P(td) / f"x_{n}{server.AN_VER}"
+        p.write_text("z" * 100)
+        os.utime(p, (_t.time() - 100 + i, _t.time() - 100 + i))
+    server.cache_prune(limit=250)
+    assert sorted(p.name for p in _P(td).iterdir()) == ["x_medio_v7.json", "x_nuevo_v7.json"]
+    server.CACHE_DIR = old_dir
