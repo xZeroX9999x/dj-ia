@@ -1,5 +1,177 @@
 {
   "Hard Dance": {
+    "sesion": {
+      "name": "Sesión DJ (clásicos → uptempo)",
+      "stages": [
+        {
+          "name": "Hardstyle clásico y euphoric",
+          "style": "euphoric hardstyle",
+          "max_duration": 420,
+          "include": [
+            "hardstyle",
+            "euphoric",
+            "reverse bass"
+          ],
+          "exclude": [
+            "raw",
+            "xtra raw",
+            "zaag",
+            "uptempo",
+            "hardcore",
+            "frenchcore",
+            "jumpstyle",
+            "big room",
+            "ultra music",
+            "krewella",
+            "hardwell",
+            "steve aoki",
+            "r3hab",
+            "kshmr",
+            "headhunterz - colors",
+            "united kids of the world"
+          ],
+          "artists": [
+            "Q-dance Records",
+            "Q-dance",
+            "Scantraxx",
+            "Dirty Workz",
+            "Art of Creation",
+            "Lose Control Music",
+            "Fusion Records",
+            "Dutch Master Works",
+            "Theracords",
+            "Electric Fox",
+            "I AM HARDSTYLE",
+            "Heart for Hard",
+            "B2S Records"
+          ]
+        },
+        {
+          "name": "Euphoric rawstyle y melodic raw",
+          "style": "euphoric rawstyle",
+          "max_duration": 420,
+          "include": [
+            "rawphoric",
+            "euphoric raw",
+            "melodic raw",
+            "rawstyle",
+            "raw hardstyle"
+          ],
+          "exclude": [
+            "uptempo",
+            "hardcore",
+            "frenchcore",
+            "xtra raw",
+            "spoontech",
+            "zaag"
+          ],
+          "artists": [
+            "Roughstate",
+            "Mirror Society",
+            "Scantraxx Black",
+            "Nightbreed Records",
+            "Nightbreed",
+            "Unleashed Records",
+            "Spirit of Hardstyle",
+            "WE R",
+            "WE R Music"
+          ]
+        },
+        {
+          "name": "Rawstyle, xtra-raw y spoontech",
+          "style": "xtra raw",
+          "max_duration": 420,
+          "include": [
+            "rawstyle",
+            "raw hardstyle",
+            "xtra raw",
+            "xtra-raw",
+            "zaag",
+            "spoontech",
+            "piep kick"
+          ],
+          "exclude": [
+            "euphoric",
+            "rawphoric",
+            "melodic",
+            "uptempo",
+            "frenchcore"
+          ],
+          "artists": [
+            "Gearbox Digital",
+            "End of Line Recordings",
+            "Acid Reign",
+            "Savage Squad Recordings",
+            "Spoontech Records",
+            "Aggressive Records",
+            "Minus Is More",
+            "A2 Records",
+            "APEX Records",
+            "TC Records",
+            "AR Gang"
+          ]
+        },
+        {
+          "name": "Hardcore, millennium y frenchcore",
+          "style": "mainstream hardcore",
+          "max_duration": 420,
+          "include": [
+            "hardcore",
+            "gabber",
+            "millennium",
+            "frenchcore",
+            "french core"
+          ],
+          "exclude": [
+            "uptempo",
+            "terror",
+            "punk",
+            "metalcore",
+            "happy hardcore"
+          ],
+          "artists": [
+            "Masters of Hardcore",
+            "Neophyte Records",
+            "Traxtorm Records",
+            "Dogfight Records",
+            "Third Movement",
+            "Enzyme Records",
+            "PRSPCT Recordings",
+            "PRSPCT",
+            "Peacock Records",
+            "Sefa Music",
+            "State of Anarchy"
+          ]
+        },
+        {
+          "name": "Uptempo y terror",
+          "style": "uptempo hardcore",
+          "max_duration": 420,
+          "include": [
+            "uptempo",
+            "up-tempo",
+            "terror",
+            "terrorcore",
+            "speedcore"
+          ],
+          "exclude": [
+            "punk",
+            "metalcore"
+          ],
+          "artists": [
+            "Barbaric Records",
+            "BKJN Music",
+            "Snakepit Music",
+            "Partyraiser Records",
+            "Triple Six Records",
+            "Offensive Rage",
+            "Footworxx",
+            "Uptempo is the Tempo Records",
+            "Rave Instinct"
+          ]
+        }
+      ]
+    },
     "hardstyle": {
       "name": "Hardstyle",
       "include": [
@@ -32,7 +204,31 @@
         "adrenalize",
         "demi kanon",
         "lose control music",
-        "we r music"
+        "we r music",
+        "big room",
+        "ultra music",
+        "ultra records",
+        "krewella",
+        "hardwell",
+        "steve aoki",
+        "r3hab",
+        "kshmr",
+        "conro",
+        "skytech",
+        "w&w",
+        "raphaella",
+        "miss palmer",
+        "mike taylor",
+        "kifi",
+        "headhunterz & crystal lake",
+        "united kids of the world",
+        "nothing can hold us down",
+        "the power of now",
+        "headhunterz - colors",
+        "headhunterz - once again",
+        "headhunterz - landslide",
+        "headhunterz - destiny",
+        "headhunterz - unique"
       ],
       "max_duration": 420,
       "queries": [

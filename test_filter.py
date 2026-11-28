@@ -4,7 +4,7 @@ from pathlib import Path
 from server import keep, mark_country
 
 G = json.loads((Path(__file__).parent / "genres.json").read_text(encoding="utf-8"))
-FLAT = {k: v for s in G.values() for k, v in s.items()}
+FLAT = {k: v for s in G.values() for k, v in s.items() if "stages" not in v}  # la sesión DJ se prueba aparte
 
 
 def t(title, dur=240, up=""):
@@ -193,3 +193,35 @@ assert featured_order([mk_t(1, ""), mk_t(2, "")], {}) == [mk_t(1, ""), mk_t(2, "
 # nunca se guarda audio en cache
 assert not [p for e in ("webm", "m4a", "mp3", "opus") for p in (BASE / "cache").rglob("*." + e)]
 print("OK")
+# Headhunterz: su época EDM (2013-2017) no entra en hardstyle, sus temas hardstyle sí
+for bad in ("Headhunterz & Krewella - United Kids Of The World", "Headhunterz - Colors", "Headhunterz & KSHMR - Dharma",
+            "Steve Aoki & Headhunterz - The Power Of Now", "Headhunterz feat. KiFi - Live Before We Die"):
+    assert not keep(t(bad, 240, "Headhunterz"), H), bad
+assert keep(t("Headhunterz - Scrap Attack", 300, "Headhunterz"), H)
+
+# Sesión DJ: etapas en orden de energía, 2 clásicos + 3 modernos por etapa, sin repetir artista
+import server
+from server import artist_key, era_of, session_tracks
+assert artist_key(t("Headhunterz & Wildstylez - Project One")) == "headhunterz"
+assert artist_key(t("Song", up="Rebelion - Topic")) == "rebelion"
+assert era_of(t("X - Y (2008 Remaster)"), "modern") == "classic" and era_of(t("X - Y"), "modern") == "modern"
+assert era_of(t("X - Y 2018"), "modern") is None
+S = G["Hard Dance"]["sesion"]
+WORD = ["euphoric hardstyle", "rawphoric", "xtra raw", "hardcore", "uptempo"]
+n = [0]
+
+
+def fake(q, k=15, *a):
+    i = next(j for j, st in enumerate(S["stages"]) if q.rsplit(" ", 1)[0] in st["artists"] + [st["style"]])
+    n[0] += 1
+    return [{"source": "soundcloud", "id": f"{n[0]}-{j}", "title": f"Art{n[0]}-{j % 3} - Song{n[0]}-{j} [{WORD[i]}]",
+             "uploader": "u", "duration": 240, "url": "u"} for j in range(6)]
+
+
+server.search, server.search_ytm = fake, fake
+out = session_tracks(S, [])
+assert [x["stage"] for x in out] == [st["name"] for st in S["stages"] for _ in range(5)], [x["stage"] for x in out]
+arts = [artist_key(x) for x in out]
+assert len(arts) == len(set(arts))
+nxt = session_tracks(S, out)
+assert not {artist_key(x) for x in nxt} & set(arts)  # la página siguiente tampoco repite artistas

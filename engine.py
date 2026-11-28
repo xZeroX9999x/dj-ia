@@ -317,7 +317,7 @@ class Engine:
         return random.sample(old, len(old))
 
     def _batch(self, tracks, cfg):
-        return featured_order(random.sample(tracks, len(tracks)), cfg)
+        return featured_order(tracks if cfg.get("stages") else random.sample(tracks, len(tracks)), cfg)
 
     def _more_async(self):
         with self.lock:

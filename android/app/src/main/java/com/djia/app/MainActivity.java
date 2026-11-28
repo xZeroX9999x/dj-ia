@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -28,6 +31,17 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         current = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(makeWeb());
+        show("DJ IA: iniciando… (la primera vez tarda un poco)");
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        askNoBatteryLimit();
+        Intent svc = new Intent(this, PlayService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+        else startService(svc);
+        new Thread(this::boot).start();
+    }
+
+    WebView makeWeb() {
         web = new WebView(this) {
             // no avisar a la página de que se ocultó: si no, YouTube y los temporizadores se pausan en segundo plano
             @Override
@@ -44,14 +58,30 @@ public class MainActivity extends Activity {
         java.util.regex.Matcher chrome = java.util.regex.Pattern.compile("Chrome/[0-9.]+").matcher(s.getUserAgentString());
         s.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
                 + (chrome.find() ? chrome.group() : "Chrome/131.0.0.0") + " Safari/537.36");
-        web.setWebViewClient(new WebViewClient());
-        show("DJ IA: iniciando… (la primera vez tarda un poco)");
-        setContentView(web);
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-        Intent svc = new Intent(this, PlayService.class);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
-        new Thread(this::boot).start();
+        // oculta, Android baja la prioridad del renderer de la WebView y lo mata: así sigue con prioridad alta
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        web.setWebViewClient(new WebViewClient() {
+            // si aun así muere el renderer, sin esto Android cierra la app entera: se crea otra WebView y se recarga
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                view.destroy();
+                setContentView(makeWeb());
+                web.loadUrl("http://127.0.0.1:" + PORT + "/");
+                return true;
+            }
+        });
+        return web;
+    }
+
+    /** Pide quitar la optimización de batería: algunos fabricantes (Xiaomi, Samsung…) cierran la app en segundo plano igual. */
+    void askNoBatteryLimit() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { // algunos sistemas no tienen esa pantalla
+        }
     }
 
     void boot() {

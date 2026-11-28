@@ -188,19 +188,85 @@ def validate_page(s):
     return p if 0 <= p <= 8 else None
 
 
+CLASSIC, MODERN = range(2005, 2017), range(2020, time.localtime().tm_year + 1)
+YEAR_RE = re.compile(r"\b(20[0-3]\d)\b")
+
+
+def artist_key(t):
+    """Artista principal en minúsculas: lo de antes de " - " en el título, o el uploader."""
+    parts = re.split(r"\s+[-–]\s+", t["title"], maxsplit=1)
+    a = parts[0] if len(parts) == 2 else re.sub(r"- topic$", "", t["uploader"].lower())
+    return re.split(r"\s*(?:&|,|\bx\b|\bft\.?|\bfeat\.?|\bvs\.?)\s+", a.lower().strip(), maxsplit=1)[0].strip()
+
+
+def era_of(t, guess):
+    # shortcut: sin año en el título se asume la época de la búsqueda ("sello + año"); mejorar con metadatos de año si hiciera falta
+    m = YEAR_RE.search(t["title"])
+    y = int(m.group(1)) if m else None
+    return guess if y is None else "classic" if y in CLASSIC else "modern" if y in MODERN else None
+
+
+def session_tracks(cfg, prev, per=5, n_classic=2):
+    """Sesión DJ: etapas en orden de energía (BPM creciente); por etapa 2 clásicos + 3 modernos (40/60), sin repetir artista."""
+    used = {artist_key(t) for t in prev}
+    seen = {(t["source"], t["id"]) for t in prev}
+    titles = {norm_title(t["title"]) for t in prev}
+    jobs = []
+    with ThreadPoolExecutor(16) as ex:
+        for i, st in enumerate(cfg["stages"]):
+            for q in random.sample(st["artists"], min(2, len(st["artists"]))) + [st["style"]]:
+                for era, years in (("classic", CLASSIC), ("modern", MODERN)):
+                    qy = f"{q} {random.choice(years)}"
+                    jobs += [(i, era, ex.submit(search, qy, 15)), (i, era, ex.submit(search_ytm, qy, 15))]
+        pools = [{"classic": [], "modern": []} for _ in cfg["stages"]]
+        for i, era, f in jobs:
+            for t in f.result():
+                e = era_of(t, era)
+                if e:
+                    pools[i][e].append(t)
+    out = []
+    for st, pool in zip(cfg["stages"], pools):
+        picked = {"classic": [], "modern": []}
+
+        def take(era, n):
+            for t in pool[era]:
+                if len(picked[era]) >= n:
+                    return
+                k, tn, a = (t["source"], t["id"]), norm_title(t["title"]), artist_key(t)
+                if k in seen or tn in titles or a in used or not keep(t, st):
+                    continue
+                seen.add(k), titles.add(tn), used.add(a)
+                t["maxdur"], t["stage"] = st["max_duration"], st["name"]
+                picked[era].append(t)
+        for p in pool.values():
+            random.shuffle(p)
+        take("classic", n_classic)
+        take("modern", per - n_classic)
+        take("classic", per - len(picked["modern"]))  # si faltan modernos, completa con clásicos
+        c, m = picked["classic"], picked["modern"]
+        out += [x for pair in zip(m, c) for x in pair] + m[len(c):] + c[len(m):]  # alterna épocas dentro de la etapa
+    return out
+
+
 def get_tracks(genre, page=0):
     key = (genre, page)
     with LOCK:
         c = CACHE.get(key)
         if c and time.time() - c[0] < TTL:
             res = list(c[1])
-            random.shuffle(res)
+            if "stages" not in FLAT[genre]:  # la sesión DJ ya viene en orden de energía
+                random.shuffle(res)
             return res
     cfg = FLAT[genre]
     # una página N solo devuelve lo nuevo respecto a las páginas anteriores (suelen estar en caché)
     prev = [t for p in range(page) for t in get_tracks(genre, p)]
     seen = {(t["source"], t["id"]) for t in prev}
     titles = {norm_title(t["title"]) for t in prev}
+    if "stages" in cfg:
+        res = session_tracks(cfg, prev)
+        with LOCK:
+            CACHE[key] = (time.time(), res)
+        return list(res)
     arts, nm = cfg.get("artists", []), cfg["name"]
     if page == 0:
         qs, aq = list(cfg["queries"]), [(v, a) for a in arts for v in (f"{a} {nm}", a)]

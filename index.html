@@ -251,6 +251,7 @@ function fresh(tracks) {
 }
 // Bandcamp curado: páginas de artista/sello que pega el usuario, guardadas por género (djia_bc_<género>)
 const bckey = () => "djia_bc_" + genre, shuffle = a => a.sort(() => Math.random() - 0.5);
+const mix = (a, cfg) => cfg && cfg.stages ? a : shuffle(a); // la sesión DJ llega ya ordenada por energía
 function bcUrls() { try { return JSON.parse(localStorage.getItem(bckey())) || []; } catch (e) { return []; } }
 function setBcUrls(u) { try { localStorage.setItem(bckey(), JSON.stringify(u)); } catch (e) {} }
 function renderBc() {
@@ -426,7 +427,7 @@ async function more() {
       if (moreFlag) {
         const r = await (await fetch(`/api/tracks?genre=${genre}&page=${page + 1}`)).json();
         if (tok !== gTok || !r.tracks) break;
-        absorb(r); tracks = featuredOrder(shuffle(fresh(r.tracks.concat(await bcAll()))), GCFG[genre]);
+        absorb(r); tracks = featuredOrder(mix(fresh(r.tracks.concat(await bcAll())), GCFG[genre]), GCFG[genre]);
         if (tok !== gTok) break;
       } else tracks = featuredOrder(fresh(recycle()), GCFG[genre]);
       if (tracks.length) { mergeQueue(tracks); break; }
@@ -976,7 +977,7 @@ async function pick(key, name, btn) {
     const r = await (await fetch("/api/tracks?genre=" + key)).json();
     if (tok !== gTok) return;
     if (r.tracks) absorb(r);
-    const first = featuredOrder(shuffle(fresh((r.tracks || []).concat(await bcAll()))), GCFG[key]);
+    const first = featuredOrder(mix(fresh((r.tracks || []).concat(await bcAll())), GCFG[key]), GCFG[key]);
     await fo;
     if (tok !== gTok) return;
     clearDeck(decks.A); clearDeck(decks.B); active = decks.A; switching = false;
