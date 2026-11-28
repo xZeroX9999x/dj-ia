@@ -29,6 +29,9 @@ def decode(url):
 def start(home, port):
     os.environ.setdefault("HOME", home)
     os.environ["XDG_CACHE_HOME"] = os.path.join(home, "cache")  # caché de yt-dlp en un sitio escribible
+    # historial, carpetas de Drive y lo aprendido: en files/ de la app, que sobrevive a las actualizaciones
+    os.environ["DJIA_DATA"] = os.path.join(home, "data")
+    os.environ["DJIA_CACHE"] = os.path.join(home, "cache")
     tmp = os.path.join(home, "tmp")
     os.makedirs(tmp, exist_ok=True)
     os.environ["TMPDIR"] = tempfile.tempdir = tmp

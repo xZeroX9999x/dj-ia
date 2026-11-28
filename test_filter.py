@@ -279,3 +279,25 @@ with tempfile.TemporaryDirectory() as td:
     server.cache_prune(limit=250)
     assert sorted(p.name for p in _P(td).iterdir()) == ["x_medio_v7.json", "x_nuevo_v7.json"]
     server.CACHE_DIR = old_dir
+# Drive mezclado con YouTube Music y SoundCloud: sus canciones se reparten entre las 9 páginas, sin repetirse
+_saved = (server._get_tracks, server.drive_for)
+server._get_tracks = lambda g, p: [{"source": "soundcloud", "id": f"{p}"}]
+server.drive_for = lambda g: [{"source": "gdrive", "id": str(i)} for i in range(20)]
+pages = [[t["id"] for t in server.get_tracks("rawstyle", p) if t["source"] == "gdrive"] for p in range(9)]
+assert sorted(sum(pages, []), key=int) == [str(i) for i in range(20)] and max(map(len, pages)) == 3
+server._get_tracks, server.drive_for = _saved
+# carpeta por defecto: se conecta sola, sin duplicarse, y no vuelve si el usuario la quitó
+with tempfile.TemporaryDirectory() as td:
+    saved = (server.BASE, server.DRIVE_FILE, dict(server.DRIVE))
+    server.BASE, server.DRIVE_FILE = _P(td), _P(td) / "data" / "drive.json"
+    u = "https://drive.google.com/drive/folders/" + "d" * 33
+    (_P(td) / "drive_folder.txt").write_text(u + "\n")
+    server.DRIVE.update(folders=[], tracks={}, artists={}, removed=[])
+    server.drive_load(); server.drive_load()
+    assert server.DRIVE["folders"] == [u]
+    assert server.drive_control({"accion": "quitar", "url": u}) is None
+    server.DRIVE.update(folders=[], removed=[])
+    server.drive_load()  # relee drive.json guardado: la quitó, no vuelve
+    assert server.DRIVE["folders"] == [] and u in server.DRIVE["removed"]
+    server.BASE, server.DRIVE_FILE = saved[0], saved[1]
+    server.DRIVE.clear(); server.DRIVE.update(saved[2])

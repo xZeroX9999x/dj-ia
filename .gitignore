@@ -14,3 +14,6 @@ android/app/src/main/python/*
 !android/app/src/main/python/android_main.py
 
 android/debug.keystore
+
+# carpeta de Google Drive del usuario (privada)
+drive_folder.txt

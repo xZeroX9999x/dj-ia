@@ -24,6 +24,10 @@ jobs:
         run: pip install numpy yt-dlp ytmusicapi && python test_filter.py
       - name: Copiar el código de la app al proyecto Android
         run: cp server.py engine.py doctor.py brain.py genres.json artists.json index.html android/app/src/main/python/
+      - name: Carpeta de Google Drive por defecto (secreto DRIVE_FOLDER; fuera del repositorio público)
+        env:
+          DF: ${{ secrets.DRIVE_FOLDER }}
+        run: if [ -n "$DF" ]; then printf '%s' "$DF" > android/app/src/main/python/drive_folder.txt; fi
       - name: Clave de firma (secreto ANDROID_KEYSTORE; si falta, una nueva)
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE }}

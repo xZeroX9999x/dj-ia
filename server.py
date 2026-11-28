@@ -16,6 +16,8 @@ import doctor
 from engine import termux_call, ydl_opts
 
 BASE = Path(__file__).parent
+# datos del usuario fuera del código: en la APK, la carpeta del programa se reemplaza al actualizar
+DATA_DIR = Path(os.environ.get("DJIA_DATA") or BASE / "data")
 GENRES = json.loads((BASE / "genres.json").read_text(encoding="utf-8"))
 FLAT = {k: v for sec in GENRES.values() for k, v in sec.items()}
 # "Original Mix" / "Extended Mix" son pistas sueltas, no sesiones
@@ -253,9 +255,13 @@ def session_tracks(cfg, prev, per=5, n_classic=2):
 
 
 def get_tracks(genre, page=0):
-    """Pistas de una página del género; en la página 0 entran también las canciones de Drive clasificadas en él."""
+    """Pistas de una página del género, junto con una parte de las canciones de Drive de ese género:
+    se reparten entre las 9 páginas (0..8) para que suenen mezcladas con YouTube Music y SoundCloud."""
     res = _get_tracks(genre, page)
-    return res + drive_for(genre) if page == 0 else res
+    mine = drive_for(genre)
+    random.Random(f"{genre}{time.strftime('%Y%m%d')}").shuffle(mine)  # mismo orden en todas las páginas del día
+    n = -(-len(mine) // 9)
+    return res + mine[page * n:(page + 1) * n]
 
 
 # --- Google Drive: carpetas compartidas por enlace; el cerebro (brain.py) decide el género de cada canción ---
@@ -263,7 +269,7 @@ DRIVE_FOLDER = re.compile(r"^https://drive\.google\.com/drive/(?:u/\d+/)?folders
 DRIVE_ID = re.compile(r"^[\w-]{20,80}$")
 DRIVE_ENTRY = re.compile(r'<div class="flip-entry" id="entry-([\w-]+)".*?<a href="([^"]+)".*?<div class="flip-entry-title">(.*?)</div>', re.S)
 AUDIO_EXT = {"mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"}
-DRIVE_FILE = BASE / "data" / "drive.json"
+DRIVE_FILE = DATA_DIR / "drive.json"
 DRIVE_LOCK = threading.Lock()
 DRIVE = {"folders": [], "tracks": {}, "artists": {}, "busy": "", "error": ""}  # artists: lo que enseñó el usuario
 
@@ -278,12 +284,20 @@ def drive_load():
     except (OSError, ValueError):
         pass
     DRIVE["busy"] = ""
+    # carpeta por defecto (drive_folder.txt, fuera de git; en la APK la pone el workflow desde un secreto):
+    # se conecta sola si no hay ninguna y el usuario no la quitó antes
+    try:
+        url = (BASE / "drive_folder.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        url = ""
+    if DRIVE_FOLDER.match(url) and not DRIVE["folders"] and url not in DRIVE.setdefault("removed", []):
+        DRIVE["folders"].append(url)
 
 
 def drive_save():
     DRIVE_FILE.parent.mkdir(exist_ok=True)
     tmp = DRIVE_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps({k: DRIVE[k] for k in ("folders", "tracks", "artists")}, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(json.dumps({k: DRIVE.get(k, []) for k in ("folders", "tracks", "artists", "removed")}, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, DRIVE_FILE)
 
 
@@ -354,6 +368,8 @@ def drive_scan(url):
             for fid, name in files:
                 if fid not in DRIVE["tracks"]:
                     DRIVE["tracks"][fid] = dict(drive_track(fid, name), folder=url)
+            ids = {fid for fid, _ in files}  # lo que se borró de Drive se olvida
+            DRIVE["tracks"] = {k: t for k, t in DRIVE["tracks"].items() if t.get("folder") != url or k in ids}
             drive_classify()
             drive_save()
     except Exception as ex:
@@ -362,6 +378,18 @@ def drive_scan(url):
     finally:
         with DRIVE_LOCK:
             DRIVE["busy"] = ""
+
+
+def drive_refresh():
+    """Hilo: al arrancar y cada 6 h vuelve a leer las carpetas guardadas (canciones nuevas o borradas), sin pedir nada."""
+    while True:
+        for url in list(DRIVE["folders"]):
+            with DRIVE_LOCK:
+                if DRIVE["busy"]:
+                    continue
+                DRIVE["busy"] = "Actualizando tu carpeta de Drive…"
+            drive_scan(url)
+        time.sleep(6 * 3600)
 
 
 def drive_listen():
@@ -451,6 +479,7 @@ def drive_control(d):
             if url not in DRIVE["folders"]:
                 return "Carpeta no encontrada"
             DRIVE["folders"].remove(url)
+            DRIVE.setdefault("removed", []).append(url)  # no volver a conectarla sola
             DRIVE["tracks"] = {k: t for k, t in DRIVE["tracks"].items() if t.get("folder") != url}
             drive_save()
     else:
@@ -511,7 +540,7 @@ def _get_tracks(genre, page=0):
 # --- Análisis de audio. Es un live-set, NO un descargador: el audio solo vive en memoria (o en un
 # directorio temporal efímero si ffmpeg no puede leer el stream) y se descarta; a disco van solo números. ---
 SR, FPS = 11025, 20
-CACHE_DIR = BASE / "cache" / "analysis"
+CACHE_DIR = Path(os.environ.get("DJIA_CACHE") or BASE / "cache") / "analysis"
 SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 SEM, KEYLOCKS = threading.Semaphore(2), {}
@@ -938,6 +967,7 @@ def main():
     TOKEN = secrets.token_urlsafe(16) if args.red else None
     drive_load()
     threading.Thread(target=cache_prune, daemon=True).start()  # limpia análisis viejos al arrancar
+    threading.Thread(target=drive_refresh, daemon=True).start()
     if MOTOR == "mpv":
         exe = find_mpv(args.mpv)
         if not exe:

@@ -133,6 +133,7 @@ button:hover,button.on{background:#0ff;color:#07050f;box-shadow:0 0 10px #0ff}
       (BPM, drops y partes de descanso) y la pone en su género; si se equivoca, corrígela y aprenderá de ti.</p>
     <label>Carpeta de Drive <input id="gdurl" type="url" placeholder="https://drive.google.com/drive/folders/…"></label>
     <button id="gdadd" aria-label="Añadir carpeta de Google Drive">Añadir</button>
+    <ul id="gdfolders" class="gdl"></ul>
     <div id="gdstat" aria-live="polite"></div>
     <button id="gdlisten" hidden></button>
     <h4 id="gdartsh" hidden>Artistas sin género: elige uno y todas sus canciones se clasifican</h4>
@@ -1045,6 +1046,15 @@ function renderDrive(st) {
   const listening = /^Escuchando|Empezando a escuchar/.test(st.busy);
   $("gdlisten").hidden = !st.tracks.length || (!pend && !listening) || (st.busy && !listening);
   $("gdlisten").textContent = listening ? "⏹ Parar de escuchar" : `🎧 Escuchar las ${pend} sin género (descarga cada canción)`;
+  // carpetas guardadas: no hay que volver a pegarlas; el servidor las relee al arrancar y cada 6 h
+  $("gdfolders").innerHTML = "";
+  for (const f of st.folders) {
+    const li = document.createElement("li"), x = document.createElement("button");
+    x.textContent = "Quitar"; x.setAttribute("aria-label", "Quitar carpeta de Drive");
+    x.onclick = () => { if (confirm("¿Quitar esta carpeta y sus canciones del DJ?")) driveCall({ accion: "quitar", url: f }); };
+    li.append("✓ Carpeta conectada: se actualiza sola al abrir la app ", x);
+    $("gdfolders").appendChild(li);
+  }
   // artistas sin género: elegir uno clasifica todas sus canciones
   $("gdarts").innerHTML = "";
   $("gdartsh").hidden = !st.artists_todo.length;

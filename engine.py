@@ -4,7 +4,7 @@ sonando aunque el navegador duerma (pantalla bloqueada en el móvil). No descarg
 import json, os, random, shutil, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(os.environ.get("DJIA_DATA") or Path(__file__).parent / "data")  # ver server.DATA_DIR
 
 
 def is_termux():
