@@ -26,7 +26,20 @@ def decode(url):
         return pcm(dec.decode(os.path.join(d, os.listdir(d)[0]), None, server.SR, 660))
 
 
+def prefer_ipv4():
+    """IPv4 primero. Con un IPv6 roto (frecuente en TV y routers caseros) Python espera el timeout entero en cada
+    conexión antes de probar IPv4; el navegador no, por eso la web iba y la búsqueda no. Sin IPv4, usa IPv6."""
+    import socket
+    gai = socket.getaddrinfo
+
+    def only4(*a, **k):
+        res = gai(*a, **k)
+        return [r for r in res if r[0] == socket.AF_INET] or res
+    socket.getaddrinfo = only4
+
+
 def start(home, port):
+    prefer_ipv4()
     os.environ.setdefault("HOME", home)
     os.environ["XDG_CACHE_HOME"] = os.path.join(home, "cache")  # caché de yt-dlp en un sitio escribible
     # historial, carpetas de Drive y lo aprendido: en files/ de la app, que sobrevive a las actualizaciones

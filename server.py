@@ -98,9 +98,11 @@ def search(q, n=15):
         return out
     except Exception as ex:
         print(f"error buscando {q}: {ex}", file=sys.stderr)
+        LAST_ERR[0] = f"SoundCloud: {type(ex).__name__}: {ex}"[:300]
         return []
 
 
+LAST_ERR = [""]  # último fallo de búsqueda: se muestra al usuario si un género no devuelve nada
 _YTM, _YTM_LOCK = None, threading.Lock()
 
 
@@ -136,6 +138,7 @@ def search_ytm(q, n, seed_artist=None):
         return [t for s in ytm().search(q, filter="songs", limit=n) if (t := ytm_entry(s, seed_artist))]
     except Exception as ex:
         print(f"error buscando ytmusic {q}: {ex}", file=sys.stderr)
+        LAST_ERR[0] = f"YouTube Music: {type(ex).__name__}: {ex}"[:300]
         return []
 
 
@@ -894,7 +897,8 @@ class H(BaseHTTPRequestHandler):
             page = validate_page((qs.get("page") or ["0"])[0])
             if page is None:
                 return self.js(400, {"error": "Página no válida (0..8)"})
-            self.js(200, {"genre": g, "page": page, "tracks": get_tracks(g, page), "more": page < 8})
+            tr = get_tracks(g, page)
+            self.js(200, {"genre": g, "page": page, "tracks": tr, "more": page < 8, "error": None if tr else LAST_ERR[0] or None})
         elif u.path == "/api/stream":  # solo devuelve la URL fresca del stream; no hace de proxy ni descarga
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             if q.get("source") != "bandcamp" or not BC_URL.match(q.get("url") or ""):
