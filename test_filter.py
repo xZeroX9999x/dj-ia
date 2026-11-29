@@ -14,6 +14,9 @@ def t(title, dur=240, up=""):
 assert keep(t("Warface - X [Rawstyle]"), FLAT["rawstyle"])
 assert not keep(t("Rawstyle Mix 2025", 3000), FLAT["rawstyle"])
 assert not keep(t("Rawstyle mix"), FLAT["rawstyle"])
+# "TNT" a secas también es una banda brasileña de rock: en hardstyle solo entra el dúo Technoboy 'N' Tuneboy
+assert not keep(t("Me Sinto Bem", 200, "TNT"), FLAT["hardstyle"])
+assert keep(t("Technoboy 'N' Tuneboy - Ravers Rock", 240, "Technoboy 'N' Tuneboy"), FLAT["hardstyle"])
 assert keep(t("Song (Rawstyle Remix)", 200), FLAT["rawstyle"])
 assert not keep(t("X - Y [Rawstyle]"), FLAT["hardstyle"])
 assert keep(t("X - Y [Hardstyle]"), FLAT["hardstyle"])
