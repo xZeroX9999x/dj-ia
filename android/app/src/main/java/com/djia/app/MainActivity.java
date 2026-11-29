@@ -123,7 +123,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else moveTaskToBack(true); // "atrás" no cierra la app: la música sigue
+        // primero cierra el panel abierto (control de la TV); si no había, "atrás" no cierra la app: la música sigue
+        web.evaluateJavascript("typeof tvBack == 'function' && tvBack()", v -> {
+            if ("true".equals(v)) return;
+            if (web.canGoBack()) web.goBack();
+            else moveTaskToBack(true);
+        });
     }
 }
