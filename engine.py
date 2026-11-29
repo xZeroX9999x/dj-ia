@@ -13,7 +13,7 @@ def is_termux():
 
 def ydl_opts(**extra):
     """Opciones base de yt-dlp; con Node.js disponible, activa el motor JS que YouTube necesita."""
-    o = {"quiet": True, **extra}
+    o = {"quiet": True, "socket_timeout": 20, **extra}  # sin respuesta en 20 s: error, no esperar para siempre
     if shutil.which("node"):
         o["js_runtimes"] = {"node": {}}
     return o

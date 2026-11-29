@@ -999,8 +999,12 @@ async function pick(key, name, btn) {
   $("status").textContent = "Buscando pistas…";
   speak("Sesión de " + name);
   const fo = fadeOutDecks(); // lo que suena baja con un fade corto mientras se buscan las pistas nuevas
+  // en equipos lentos (TV) la búsqueda tarda: se muestra el tiempo y, a los 3 min, se corta con el motivo
+  const t0 = Date.now(), tick = setInterval(() => { if (tok === gTok && /^Buscando/.test($("status").textContent)) $("status").textContent = `Buscando pistas… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
   try {
-    const r = await (await fetch("/api/tracks?genre=" + key)).json();
+    const res = await fetch("/api/tracks?genre=" + key, { signal: AbortSignal.timeout ? AbortSignal.timeout(180000) : undefined }).finally(() => clearInterval(tick));
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || "HTTP " + res.status);
     if (tok !== gTok) return;
     if (r.tracks) absorb(r);
     const first = featuredOrder(mix(fresh((r.tracks || []).concat(await bcAll())), GCFG[key]), GCFG[key]);
@@ -1015,7 +1019,7 @@ async function pick(key, name, btn) {
     $("status").textContent = `${name} · cola infinita`;
     load(active, nextTrack(), master());
     ensurePreload();
-  } catch (e) { if (tok === gTok) { switching = false; $("status").textContent = "Error al buscar pistas. ¿Está el servidor activo?"; } }
+  } catch (e) { if (tok === gTok) { switching = false; $("status").textContent = `Error al buscar pistas (${Math.round((Date.now() - t0) / 1000)} s): ${e.name === "TimeoutError" ? "el servidor no respondió en 3 min" : e.message}`; } }
 }
 
 async function fadeOutDecks() {

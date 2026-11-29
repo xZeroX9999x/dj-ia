@@ -108,8 +108,14 @@ def ytm():
     global _YTM
     with _YTM_LOCK:
         if _YTM is None:
+            import requests
             from ytmusicapi import YTMusic
-            _YTM = YTMusic()
+
+            class Timed(requests.Session):  # ytmusicapi no pone timeout: una conexión colgada colgaba toda la búsqueda
+                def request(self, *a, **k):
+                    k.setdefault("timeout", 20)
+                    return super().request(*a, **k)
+            _YTM = YTMusic(requests_session=Timed())
         return _YTM
 
 
