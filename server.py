@@ -13,7 +13,7 @@ import yt_dlp
 
 import brain
 import doctor
-from engine import termux_call, ydl_opts
+from engine import HARD_GENRES, termux_call, ydl_opts
 
 BASE = Path(__file__).parent
 # datos del usuario fuera del código: en la APK, la carpeta del programa se reemplaza al actualizar
@@ -121,10 +121,13 @@ def ytm():
         return _YTM
 
 
-def ytm_entry(s, seed_artist=None):
-    """Canción de YouTube Music -> pista normalizada; None si seed_artist no figura entre sus artistas."""
+def ytm_entry(s, seed_artist=None, seed_id=None):
+    """Canción de YouTube Music -> pista normalizada; None si seed_artist no figura entre sus artistas
+    (o, con seed_id, si ninguno es ese canal: separa artistas homónimos, p. ej. Sylence hardstyle vs Sylence rapero)."""
     names = [a["name"] for a in s.get("artists") or [] if a.get("name")]
     if seed_artist and seed_artist.lower() not in [n.lower() for n in names]:
+        return None
+    if seed_id and seed_id not in [a.get("id") for a in s.get("artists") or []]:
         return None
     vid = s.get("videoId")
     if not vid or not s.get("title"):
@@ -133,9 +136,9 @@ def ytm_entry(s, seed_artist=None):
             "duration": int(s.get("duration_seconds") or 0), "url": f"https://music.youtube.com/watch?v={vid}"}
 
 
-def search_ytm(q, n, seed_artist=None):
+def search_ytm(q, n, seed_artist=None, seed_id=None):
     try:
-        return [t for s in ytm().search(q, filter="songs", limit=n) if (t := ytm_entry(s, seed_artist))]
+        return [t for s in ytm().search(q, filter="songs", limit=n) if (t := ytm_entry(s, seed_artist, seed_id))]
     except Exception as ex:
         print(f"error buscando ytmusic {q}: {ex}", file=sys.stderr)
         LAST_ERR[0] = f"YouTube Music: {type(ex).__name__}: {ex}"[:300]
@@ -526,14 +529,15 @@ def _get_tracks(genre, page=0):
         futs = [ex.submit(search, q, 15 + 10 * page) for q in qs] + [ex.submit(search, q, 10 + 8 * page) for q, _ in aq]
         # YouTube Music (solo canciones de audio oficial): por query y por artista (solo canciones de ese artista)
         futs += [ex.submit(search_ytm, q, 20 + 10 * page) for q in qs]
-        futs += [ex.submit(search_ytm, a, 10 + 5 * page, a) for a in dict.fromkeys(a for _, a in aq)]
+        ids = cfg.get("artist_ids", {})  # canal exacto de YouTube Music para artistas con homónimos
+        futs += [ex.submit(search_ytm, a, 10 + 5 * page, a, ids.get(a)) for a in dict.fromkeys(a for _, a in aq)]
         found = [t for f in futs for t in f.result()]
     # misma canción en varias versiones (norm_title igual): gana Extended/Original Mix sobre Radio Edit
     found.sort(key=lambda t: not re.search(r"\b(extended|original) mix\b", t["title"].lower()))
     res = []
     for t in found:
         k, tn = (t["source"], t["id"]), norm_title(t["title"])
-        if k in seen or tn in titles or not keep(t, cfg):
+        if k in seen or tn in titles or not keep(t, cfg) or (genre in HARD_GENRES and k in NOT_HARD):
             continue
         seen.add(k)
         titles.add(tn)
@@ -671,10 +675,11 @@ def analyze(pcm, sr, hint=None):
     seg = len(pcm) // 400
     w = np.abs(pcm[:seg * 400]).reshape(400, seg).max(1)
     b64 = lambda a: base64.b64encode((a * 255).astype(np.uint8).tobytes()).decode()
+    feat = brain.features(pcm[:total], sr, bpm)
     return {"fps": FPS, "duration": round(total / sr, 1), "bpm": round(float(bpm), 1), "beats": beats,
             "start": round(float(start), 1), "end": round(float(end), 1),
             "bands": b64(bands), "rms": b64(rms), "wave": [int(v) for v in w / max(w.max(), 1e-9) * 255],
-            "brain": brain.features(pcm[:total], sr, bpm)}
+            "brain": feat, "hard": brain.is_hard(feat), "loud": brain.loudness(pcm[:total], sr)}
 
 
 def _pcm(args):
@@ -699,7 +704,10 @@ def decode(url):
         return _pcm(FFMPEG + ["-i", os.path.join(d, os.listdir(d)[0])] + FF_OUT)
 
 
-AN_VER, CACHE_MAX = "_v7.json", 300 * 1024 * 1024  # tope de la caché de análisis: 300 MB
+AN_VER, CACHE_MAX = "_v8.json", 300 * 1024 * 1024  # tope de la caché de análisis: 300 MB
+# en HARD_GENRES (kick 4x4 de hardstyle) el cerebro descarta lo que no lo tiene (rap de un homónimo, etc.)
+# shortcut: en memoria; tras reiniciar se rellena al volver a leer el análisis cacheado de cada pista
+NOT_HARD = set()  # (source, id) cuyo audio no tiene kick de hardstyle
 
 
 def cache_prune(limit=CACHE_MAX):
@@ -735,7 +743,7 @@ def get_analysis(source, vid, url, hint=0):
         if f.exists():
             try:
                 os.utime(f)  # marca de uso: el tope borra primero lo que no suena hace tiempo
-                return json.loads(f.read_text(encoding="utf-8"))
+                return remember_hard(source, vid, json.loads(f.read_text(encoding="utf-8")))
             except (OSError, ValueError):
                 pass  # borrado por el tope entretanto o corrupto: se vuelve a analizar
         with SEM:
@@ -743,6 +751,12 @@ def get_analysis(source, vid, url, hint=0):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(res), encoding="utf-8")  # solo números, nunca audio
     cache_prune()
+    return remember_hard(source, vid, res)
+
+
+def remember_hard(source, vid, res):
+    if res.get("hard") is False and source in ("soundcloud", "ytmusic"):
+        NOT_HARD.add((source, vid))
     return res
 
 

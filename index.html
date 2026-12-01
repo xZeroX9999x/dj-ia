@@ -197,11 +197,11 @@ for (const L of "AB") {
 
 const mk = L => ({ L, el: $("box" + L), wv: $("wv" + L), leds: [...$("mt" + L).children], lit: 0, mv: 0, ang: 0, wave: null,
   player: null, track: null, pos: 0, dur: 0, vol: 0, started: false, t0: 0, tk: 0,
-  fd: 1, trim: 1, kill: false, out: 0, cue: 0, rate: 1, hold: false,
+  fd: 1, trim: 1, kill: false, out: 0, cue: 0, rate: 1, hold: false, gain: 1,
   an: null, anState: "none", incoming: false, syncDone: false, ipNow: 0, ipPrev: 0, preload: false, ready: false, glide: null,
-  // vol = master × ganancia del crossfader; el volumen final aplica además fader, trim y kill (tope 100)
+  // vol = master × ganancia del crossfader; el volumen final aplica además Sound Check (gain), fader, trim y kill (tope 100)
   apply() {
-    this.out = Math.min(100, this.vol * this.fd * this.trim * (this.kill ? 0 : 1));
+    this.out = Math.min(100, this.vol * this.gain * this.fd * this.trim * (this.kill ? 0 : 1));
     try { if (this.player) AUD(this.track) ? this.player.volume = this.out / 100 : this.player.setVolume(this.out); } catch (e) {}
   },
   setVolume(v) { this.vol = v; this.apply(); } });
@@ -242,7 +242,7 @@ function getAn(track) {
     const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     if (AN.size > 30) AN.delete(AN.keys().next().value);
     AN.set(key, fetch("/api/analysis?" + q).then(r => r.ok ? r.json() : null)
-      .then(a => a && { bpm: a.bpm, beats: a.beats, fps: a.fps, wave: a.wave, bands: b64(a.bands), rms: b64(a.rms) })
+      .then(a => a && { bpm: a.bpm, beats: a.beats, fps: a.fps, wave: a.wave, bands: b64(a.bands), rms: b64(a.rms), hard: a.hard, loud: a.loud })
       .catch(() => null).then(a => { if (!a) AN.delete(key); return a; }));
   }
   return AN.get(key);
@@ -325,6 +325,11 @@ function recycle() {
 // (los únicos seeks son CUE y el clic en la onda). Solo YouTube Music y Bandcamp permiten cambiar el tempo.
 const SRC = { soundcloud: "SC", ytmusic: "YTM", bandcamp: "BC", gdrive: "GD" };
 const AUD = t => t.source === "bandcamp" || t.source === "gdrive"; // se tocan con <audio>
+const HARD_GENRES = new Set(["hardstyle", "euphoric", "rawstyle", "rawphoric"]); // igual que en engine.py
+// Sound Check (como Apple Music): todas las canciones al mismo nivel; gemela de norm_gain en engine.py. Solo baja.
+// YouTube ya baja las canciones fuertes en su propio reproductor: ahí no se toca (si no, quedarían el doble de bajas).
+const LOUD_TARGET = -12;
+const normGain = (loud, t) => loud == null || t.source === "ytmusic" ? 1 : Math.min(1, Math.pow(10, (LOUD_TARGET - loud) / 20));
 const tempoOk = d => !!d.track && (MPV || d.track.source !== "soundcloud"); // con mpv todas las fuentes admiten tempo
 // artistas destacados (Chile / Argentina): bandera junto al título y orden de cola
 const GCFG = {}, FLAG = { CL: "🇨🇱", AR: "🇦🇷" }, COUNTRY = { CL: "Chile", AR: "Argentina" };
@@ -348,7 +353,7 @@ function renderQueue() {
 function clearDeck(d) {
   if (d.track && AUD(d.track) && d.player) { d.player.pause(); d.player.removeAttribute("src"); d.player.load(); }
   d.tk++; d.track = null; d.player = null; d.started = false; d.pos = d.dur = 0; d.wave = null; d.el.innerHTML = "";
-  d.cue = 0; d.rate = 1; d.hold = false; $("tp" + d.L).value = 0;
+  d.cue = 0; d.rate = 1; d.hold = false; d.gain = 1; $("tp" + d.L).value = 0;
   d.an = null; d.anState = "none"; d.incoming = false; d.syncDone = false; d.preload = d.ready = false; d.glide = null;
 }
 
@@ -379,7 +384,11 @@ function load(d, track, vol, pre) {
   clearDeck(d);
   const tk = d.tk; d.track = track; d.vol = vol; d.apply(); d.t0 = Date.now(); d.wave = wave(track.id); d.preload = !!pre;
   const fail = () => { if (tk === d.tk) onFail(d); };
-  const end = () => { if (tk === d.tk && d === active && !fade) next(); };
+  const end = () => {
+    if (tk !== d.tk) return;
+    if (fade && d === fade.from) { if (fade.to.preload) release(fade.to); endFade(); } // el saliente terminó: ahora sí pasa al otro deck
+    else if (d === active && !fade) next();
+  };
   if (track.source === "ytmusic") {
     const div = document.createElement("div"); d.el.appendChild(div);
     const ev = { onError: fail, onStateChange: e => { if (e.data === 5 && d.preload) d.ready = true; if (e.data === 0) end(); } };
@@ -430,6 +439,9 @@ function load(d, track, vol, pre) {
     if (tk !== d.tk) return;
     d.an = a; d.anState = a ? "ok" : "none";
     if (!a) return;
+    // el cerebro no oye kick de hardstyle (p. ej. rap de un artista homónimo): fuera, como si fallara
+    if (a.hard === false && HARD_GENRES.has(genre) && !AUD(track)) { $("status").textContent = "🧠 Descartada (no es hardstyle): " + track.title; return fail(); }
+    d.gain = normGain(a.loud, track); d.apply();
     d.wave = a.wave.map(v => Math.max(0.04, v / 255));
   });
   if (queue[qi]) getAn(queue[qi]); // prefetch de la siguiente pista
@@ -462,10 +474,11 @@ async function more() {
   loading = false;
 }
 
-function startFade(len) {
+// full = transición automática de fin de canción: el saliente no baja ni se corta, termina entero
+function startFade(len, full) {
   const other = freeDeck();
   if (!other.track) { const t = nextTrack(); if (!t) return; load(other, t, 0); } // sin precarga: carga directa
-  fade = { from: active, to: other, t0: 0, len: len || 0, tw: Date.now() };
+  fade = { from: active, to: other, t0: 0, len: len || 0, tw: Date.now(), full: !!full };
   wantFade = false; manual = false;
   other.incoming = true; // para el SYNC automático (ver poll)
 }
@@ -534,8 +547,8 @@ function poll() {
   ensurePreload();
   if (!paused && !manual && !fade && !switching && active.track && active.started && active.dur > 0 && active.dur - active.pos <= Math.max(cf(), 1) + 0.7) {
     // con análisis, el crossfade espera al siguiente beat del deck saliente (máx. 1,2 s)
-    if (active.an && active.an.beats.length) { if (!wantFade) { wantFade = true; wantT = Date.now(); } else if (Date.now() - wantT > 1200) startFade(); }
-    else startFade();
+    if (active.an && active.an.beats.length) { if (!wantFade) { wantFade = true; wantT = Date.now(); } else if (Date.now() - wantT > 1200) startFade(0, true); }
+    else startFade(0, true);
   }
 }
 setInterval(poll, 500);
@@ -571,9 +584,11 @@ setInterval(() => {
   if (to.hold || !to.started) { fade.t0 = 0; return; }
   if (!fade.t0) fade.t0 = Date.now();
   const len = fade.len || (cf() || 0.5) * 1000, k = Math.min(1, (Date.now() - fade.t0) / len);
-  fade.from.setVolume(master() * (1 - k));
+  // fin de canción (full): el saliente suena entero a volumen completo; el fade acaba cuando termina de verdad
+  fade.from.setVolume(master() * (fade.full ? 1 : 1 - k));
   fade.to.setVolume(master() * k);
-  if (k >= 1) endFade();
+  const f = fade.from, done = !fade.full || (f.dur > 0 && f.pos >= f.dur - 0.3) || Date.now() - fade.t0 > len + 15000;
+  if (k >= 1 && done) endFade();
 }, 100);
 
 // crossfader manual: ajusta A y B, pausa la automatización hasta la siguiente pista
@@ -876,7 +891,7 @@ function frame(t) {
   const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
   const A = decks.A, B = decks.B, anyPlay = playing(A) || playing(B);
   for (const d of [A, B]) { d.ipPrev = d.ipNow; d.ipNow = playing(d) ? Math.min(d.dur || 1e9, d.ipNow + dt * d.rate) : d.pos; }
-  if (wantFade && !fade && active.an && crossed(active.an.beats, active.ipPrev, active.ipNow)) startFade();
+  if (wantFade && !fade && active.an && crossed(active.an.beats, active.ipPrev, active.ipNow)) startFade(0, true);
   const anD = [A, B].filter(d => playing(d) && d.an);
   anMode = anD.length > 0;
   let mixL = 0;

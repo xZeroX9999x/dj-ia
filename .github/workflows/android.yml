@@ -37,10 +37,20 @@ jobs:
           else
             keytool -genkeypair -keystore android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-      - name: Compilar APK
+      - name: Compilar APK de teléfono (64 bits) y de Android TV (32 y 64 bits)
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          mkdir -p ../apks
+          gradle assembleDebug -Pabis=arm64-v8a --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "../apks/dj-ia-telefono-$V.apk"
+          gradle assembleDebug -Pabis=arm64-v8a,armeabi-v7a --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "../apks/dj-ia-android-tv-$V.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: dj-ia-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: dj-ia-telefono
+          path: apks/dj-ia-telefono-*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dj-ia-android-tv
+          path: apks/dj-ia-android-tv-*.apk

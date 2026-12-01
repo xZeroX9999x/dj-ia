@@ -151,6 +151,10 @@ e = ytm_entry(song, "warface")
 assert e and e["source"] == "ytmusic" and e["uploader"] == "Warface, Rejecta" and e["url"].endswith("dQw4w9WgXcQ")
 assert ytm_entry(song, "Malice") is None
 assert keep(e, FLAT["rawstyle"])
+# homónimos: con el canal exacto, el Sylence rapero no entra en euphoric
+syl = lambda cid: {"videoId": "dQw4w9WgXcQ", "title": "Pimp Walk", "artists": [{"name": "Sylence", "id": cid}], "duration_seconds": 209}
+sid = FLAT["euphoric"]["artist_ids"]["Sylence"]
+assert ytm_entry(syl(sid), "Sylence", sid) and ytm_entry(syl("UCZz8BnXgy-2WOil3orawqdw"), "Sylence", sid) is None
 assert validate("soundcloud", "123", "http://evil.com/x") is None
 assert validate("soundcloud", "123", "https://soundcloud.com/a/b") == "https://soundcloud.com/a/b"
 # include/exclude en límite de palabra: "toska" no es "ska"; un canal llamado "Hip Hop" no basta
@@ -254,6 +258,13 @@ kick[sr * 20:sr * 40] = 0
 x = kick + 0.3 * np.sin(2 * np.pi * 440 * tt)
 ft = brain.features(x, sr, 150.0)
 assert 0.2 < ft["breaks"] < 0.5 and 15 <= ft["long_break"] <= 25, ft
+assert brain.is_hard(ft) and brain.is_hard({"bpm": 150}) is None  # bombo en cada negra a 150 BPM: hardstyle
+# rap: 85 BPM con bombo sincopado (1, "y" del 2, 3½) -> sin kick 4x4, el cerebro lo descarta
+beat = 60 / 85; ph = np.mod(tt, 4 * beat)
+rap = sum(np.sin(2 * np.pi * 50 * tt) * ((ph >= o * beat) & (ph < o * beat + 0.12)) for o in (0, 1.5, 2.5)) + 0.3 * np.sin(2 * np.pi * 440 * tt)
+fr = brain.features(rap, sr, 85.0)
+assert not brain.is_hard(fr), fr
+assert "NO (no es hardstyle)" in brain.explain(fr)
 assert server.validate("gdrive", "z" * 25, None).endswith("id=" + "z" * 25 + "&export=download&confirm=t")
 assert server.validate("gdrive", "../etc", None) is None
 assert server.drive_control({"accion": "agregar", "url": "https://evil.com/drive/folders/" + "a" * 30})
@@ -280,7 +291,7 @@ with tempfile.TemporaryDirectory() as td:
         p.write_text("z" * 100)
         os.utime(p, (_t.time() - 100 + i, _t.time() - 100 + i))
     server.cache_prune(limit=250)
-    assert sorted(p.name for p in _P(td).iterdir()) == ["x_medio_v7.json", "x_nuevo_v7.json"]
+    assert sorted(p.name for p in _P(td).iterdir()) == ["x_medio" + server.AN_VER, "x_nuevo" + server.AN_VER]
     server.CACHE_DIR = old_dir
 # Drive mezclado con YouTube Music y SoundCloud: sus canciones se reparten entre las 9 páginas, sin repetirse
 _saved = (server._get_tracks, server.drive_for)
@@ -304,3 +315,23 @@ with tempfile.TemporaryDirectory() as td:
     assert server.DRIVE["folders"] == [] and u in server.DRIVE["removed"]
     server.BASE, server.DRIVE_FILE = saved[0], saved[1]
     server.DRIVE.clear(); server.DRIVE.update(saved[2])
+# fin de canción (full): el saliente sigue a volumen completo y el fade no acaba hasta que termina de verdad
+E2 = engine.Engine.__new__(engine.Engine)
+E2.paused, E2.manual, E2.master = False, False, 80
+fr, to = engine.Deck("A"), engine.Deck("B")
+fr.track, fr.dur, fr.pos, to.track, to.started = {"id": "a"}, 200.0, 195.0, {"id": "b"}, True
+ended = []
+E2._apply, E2._end_fade = lambda d, force=False: None, lambda: ended.append(1)
+E2.fade = {"from": fr, "to": to, "t0": _t.time() - 9, "len": 8, "tw": 0, "full": True}
+E2._ramp()
+assert fr.vol == 80 and to.vol == 80 and not ended  # quedan 5 s: no se corta
+fr.pos = 199.8; E2._ramp(); assert ended
+E2.fade = {"from": fr, "to": to, "t0": _t.time() - 4, "len": 8, "tw": 0, "full": False}
+fr.pos = 100.0; E2._ramp(); assert 30 < fr.vol < 50  # "siguiente" manual: fade normal
+# Sound Check: sonoridad medida y ganancia que iguala canciones (solo baja)
+s1 = 0.5 * np.sin(2 * np.pi * 100 * tt)  # RMS 0.354 -> -9 dB
+assert abs(brain.loudness(s1, sr) - (-9.0)) < 0.2 and abs(brain.loudness(s1 * 0.5, sr) - (-15.0)) < 0.2
+s2 = s1.copy(); s2[: sr * 30] = 0  # el silencio no baja la medida (compuerta)
+assert abs(brain.loudness(s2, sr) - brain.loudness(s1, sr)) < 0.2 and brain.loudness(np.zeros(sr), sr) is None
+assert abs(engine.norm_gain(-6.0) - 10 ** (-6 / 20)) < 1e-9 and engine.norm_gain(-20.0) == 1.0 and engine.norm_gain(None) == 1.0
+assert engine.eff_vol(80, 1, 1, False, 0.5) == 40 and engine.eff_vol(80, 1, 1, False) == 80

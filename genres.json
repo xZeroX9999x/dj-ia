@@ -374,7 +374,10 @@
         "Demi Kanon",
         "Lose Control Music",
         "WE R Music"
-      ]
+      ],
+      "artist_ids": {
+        "Sylence": "UCgs1O3-pWUDPSc0zIQcAPPg"
+      }
     },
     "hardcore": {
       "name": "Hardcore / Gabber",

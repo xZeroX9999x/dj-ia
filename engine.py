@@ -50,6 +50,7 @@ def termux_call(args):
             _TERMUX_DEAD = True
     threading.Thread(target=run, daemon=True).start()
 # BPM típico por género (pista para el análisis de tempo)
+HARD_GENRES = {"hardstyle", "euphoric", "rawstyle", "rawphoric"}  # igual que en server.py
 BPM = {"hardstyle": 150, "rawstyle": 150, "euphoric": 150, "hardcore": 175, "uptempo": 200, "frenchcore": 200, "terror": 250,
        "industrial": 190, "happyhardcore": 175, "jumpstyle": 140, "hardtechno": 150, "bigroom": 128, "electrohouse": 128,
        "progressivehouse": 126, "futurehouse": 126, "dubstep": 140, "riddim": 150, "drumandbass": 174, "edmtrap": 140,
@@ -64,9 +65,17 @@ def fade_vols(t, dur):
     return 1.0 - k, k
 
 
-def eff_vol(vol, fader, trim, kill):
-    """Volumen final de un deck: ganancia (master × crossfader) × fader × trim × kill, con tope 100."""
-    return min(100.0, vol * fader * trim * (0 if kill else 1))
+LOUD_TARGET = -12.0  # dB (medida de brain.loudness); gemela en index.html
+
+
+def norm_gain(loud):
+    """Sound Check: ganancia 0..1 que lleva la canción a LOUD_TARGET (solo baja; subir saturaría). None -> 1."""
+    return 1.0 if loud is None else min(1.0, 10 ** ((LOUD_TARGET - loud) / 20))
+
+
+def eff_vol(vol, fader, trim, kill, gain=1.0):
+    """Volumen final de un deck: ganancia (master × crossfader) × Sound Check × fader × trim × kill, con tope 100."""
+    return min(100.0, vol * gain * fader * trim * (0 if kill else 1))
 
 
 def auto_sync_ratio(bpm_out, bpm_in):
@@ -214,7 +223,7 @@ class Deck:
     def reset(self):
         self.track, self.pre, self.loaded, self.ready, self.started = None, False, False, False, False
         self.pos = self.dur = self.vol = self.out = self.last_out = self.cue = 0.0
-        self.speed, self.hold, self.bpm, self.t0 = 1.0, False, 0.0, 0.0
+        self.speed, self.hold, self.bpm, self.t0, self.gain = 1.0, False, 0.0, 0.0, 1.0
         self.incoming, self.syncdone, self.an_state = False, False, "none"
         self.glide = None  # {"from": velocidad, "t0": instante}: el pitch vuelve a 1.0 poco a poco tras el fade
 
@@ -266,7 +275,7 @@ class Engine:
         return bool(d.track) and d.started and not d.pre and not self.paused and not d.hold
 
     def _apply(self, d, force=False):
-        d.out = eff_vol(d.vol, d.fader, d.trim, d.kill)
+        d.out = eff_vol(d.vol, d.fader, d.trim, d.kill, d.gain)
         if force or abs(d.out - d.last_out) >= 0.4:
             d.last_out = d.out
             try:
@@ -397,6 +406,12 @@ class Engine:
             if d.track is track:
                 d.an_state = "ok" if an else "none"
                 d.bpm = float(an.get("bpm") or 0) if an else 0.0
+                if an:  # mpv no normaliza nada (ni YouTube): Sound Check para todas las fuentes
+                    d.gain = norm_gain(an.get("loud"))
+                    self._apply(d, force=True)
+                # el cerebro no oye kick de hardstyle (rap de un homónimo, etc.): se descarta como un fallo
+                if an and an.get("hard") is False and self.genre in HARD_GENRES and track.get("source") in ("soundcloud", "ytmusic"):
+                    self._fail(d)
 
     def _release(self, d):
         d.pre, d.t0, d.incoming = False, time.time(), True
@@ -417,14 +432,15 @@ class Engine:
             return
         self._load(o, self._pop(), 0.0, pre=True)
 
-    def _start_fade(self, length=None):
+    def _start_fade(self, length=None, full=False):
+        """full = transición automática de fin de canción: el saliente no baja ni se corta, termina entero."""
         o, a = self._other(), self._act()
         if not o.track:
             t = self._pop()
             if not t:
                 return
             self._load(o, t, 0.0)
-        self.fade = {"from": a, "to": o, "t0": None, "len": length or self.crossfade or 0.5, "tw": time.time()}
+        self.fade = {"from": a, "to": o, "t0": None, "len": length or self.crossfade or 0.5, "tw": time.time(), "full": full}
         self.manual, o.incoming = False, True
 
     def _end_fade(self):
@@ -505,6 +521,8 @@ class Engine:
                 elif d.name == self.active and not self.fade:
                     self._next()
                 elif self.fade and d is self.fade["from"]:
+                    if self.fade["to"].pre:  # el entrante aún no arrancó: que suene ya, sin silencio
+                        self._release(self.fade["to"])
                     self._end_fade()
 
     # --- bucle de control ---
@@ -561,10 +579,13 @@ class Engine:
         if f["t0"] is None:
             f["t0"] = now
         out_k, in_k = fade_vols(now - f["t0"], f["len"])
-        f["from"].vol, to.vol = self.master * out_k, self.master * in_k
-        self._apply(f["from"])
+        fr = f["from"]
+        fr.vol, to.vol = self.master * (1.0 if f["full"] else out_k), self.master * in_k
+        self._apply(fr)
         self._apply(to)
-        if now - f["t0"] >= f["len"]:
+        # con full, el fade acaba cuando el saliente termina de verdad (end-file eof, o aquí como red de seguridad)
+        done = not f["full"] or (fr.dur > 0 and fr.pos >= fr.dur - 0.3) or now - f["t0"] > f["len"] + 15
+        if now - f["t0"] >= f["len"] and done:
             self._end_fade()
 
     def _poll(self):
@@ -597,7 +618,7 @@ class Engine:
         a = self._act()
         if (not self.paused and not self.manual and not self.fade and not self.switching and a.track and a.started
                 and a.dur > 0 and a.dur - a.pos <= max(self.crossfade, 1) + 0.7):
-            self._start_fade()
+            self._start_fade(full=True)
 
     def _bpm(self, d):
         return d.bpm or BPM.get(self.genre or "", 0)

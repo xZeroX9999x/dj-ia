@@ -117,7 +117,65 @@ def features(pcm, sr, bpm):
     d = np.diff(np.r_[0, brk.astype(int), 0])
     runs = (np.flatnonzero(d == -1) - np.flatnonzero(d == 1)) / fps
     return {"bpm": round(float(bpm), 1), "chord_b": round(med(top3, brk), 4), "hi_d": round(med(hi, drop), 4),
-            "breaks": round(float(brk.sum() / max(music.sum(), 1)), 3), "long_break": round(float(runs.max()) if len(runs) else 0.0, 1)}
+            "breaks": round(float(brk.sum() / max(music.sum(), 1)), 3), "long_break": round(float(runs.max()) if len(runs) else 0.0, 1),
+            "kick4": kick4(pcm, sr)}
+
+
+def kick4(pcm, sr):
+    """Cuánto del pulso de graves (40-150 Hz) es un kick en cada negra a 132-168 BPM (el 4x4 del hardstyle), 0..1.
+    En ventanas de 8 s con graves: potencia en el pulso y sus armónicos / toda la modulación 0.3-11 Hz; percentil 90.
+    Medido: hardstyle/euphoric 0.36-0.66; rap y hip hop (síncopas, 808) 0.04-0.34; frenchcore 0.04."""
+    n, hop = 512, sr // 100
+    fps = sr / hop
+    nf = (len(pcm) - n) // hop + 1
+    W, NF = int(8 * fps), 1 << 14
+    if nf < W:
+        return 0.0
+    win, bw = np.hanning(n).astype(np.float32), sr / n
+    lo, hi = int(np.ceil(40 / bw)), int(150 / bw) + 1
+    e = np.empty(nf, dtype=np.float32)
+    for s in range(0, nf, 4000):  # por trozos para no gastar memoria (móvil)
+        t = min(nf, s + 4000)
+        e[s:t] = np.abs(np.fft.rfft(pcm[np.arange(n)[None, :] + hop * np.arange(s, t)[:, None]] * win, axis=1))[:, lo:hi].sum(1)
+    e = np.log1p(e / (np.percentile(e, 50) + 1e-9))
+    loud, fr, hw = np.percentile(e, 90), np.fft.rfftfreq(NF, 1 / fps), np.hanning(W)
+    band, cand = (fr > 0.3) & (fr < 11), (fr >= 2.2) & (fr <= 2.8)
+    out = []
+    for s in range(0, nf - W, int(2 * fps)):
+        x = e[s:s + W]
+        if x.mean() < 0.3 * loud:  # break sin graves: no cuenta
+            continue
+        P = np.abs(np.fft.rfft((x - x.mean()) * hw, NF)) ** 2
+        f0 = fr[cand][np.argmax(P[cand])]
+        out.append(sum(P[np.abs(fr - k * f0) < 0.07].sum() for k in range(1, 5)) / (P[band].sum() + 1e-9))
+    return round(float(np.percentile(out, 90)), 3) if out else 0.0
+
+
+def loudness(pcm, sr):
+    """Sonoridad en dB (como LUFS de BS.1770, sin filtro K): bloques de 400 ms cada 100 ms, compuerta absoluta
+    (silencio fuera) y relativa (-10 dB). Es lo que mide Sound Check de Apple Music para igualar canciones."""
+    pcm = np.asarray(pcm, dtype=np.float64)
+    b, h = int(0.4 * sr), int(0.1 * sr)
+    if len(pcm) < b:
+        return None
+    c = np.r_[0.0, np.cumsum(pcm ** 2)]
+    st = np.arange(0, len(pcm) - b + 1, h)
+    ms = (c[st + b] - c[st]) / b
+    ms = ms[ms > 1e-7]  # -70 dB
+    if not len(ms):
+        return None
+    ms = ms[ms > ms.mean() / 10]
+    return round(float(10 * np.log10(ms.mean())), 1)
+
+
+KICK4_MIN = 0.25  # por debajo no hay kick de hardstyle en cada beat (rap, hip hop, pop, frenchcore)
+
+
+def is_hard(feat):
+    """False si el audio claramente no es hardstyle (sin kick 4x4 a 132-168 BPM); None si no se sabe."""
+    if not feat or "kick4" not in feat:
+        return None
+    return feat["kick4"] >= KICK4_MIN
 
 
 def by_name(track, flat, keep):
@@ -154,5 +212,6 @@ def explain(feat):
         return ""
     return (f"{feat['bpm']:.0f} BPM · breaks {feat['breaks'] * 100:.0f} % (el más largo {feat['long_break']:.0f} s)"
             f" · breaks {'melódicos' if feat['chord_b'] > 0.49 else 'poco melódicos'}"
-            f" · drops {'brillantes/distorsionados' if feat['hi_d'] > 0.38 else 'limpios'}")
+            f" · drops {'brillantes/distorsionados' if feat['hi_d'] > 0.38 else 'limpios'}"
+            + ("" if is_hard(feat) is None else f" · kick 4x4 {'sí' if is_hard(feat) else 'NO (no es hardstyle)'}"))
 
