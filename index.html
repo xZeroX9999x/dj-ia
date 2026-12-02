@@ -177,6 +177,7 @@ const BPM = { hardstyle: 150, rawstyle: 160, rawphoric: 160, euphoric: 150, hard
   dubstep: 140, riddim: 150, drumandbass: 174, edmtrap: 140, melodicdubstep: 150, techhouse: 126, uplifting: 138,
   progressivetrance: 134, psytrance: 145, goatrance: 145, vocaltrance: 138, techtrance: 140, hardtrance: 145,
   rap: 90, hiphop: 92, reggae: 76, reggaeton: 95, cumbia: 96, jcore: 190 };
+const ALT_BPM = { rap: 140, hiphop: 140 }; // segundo tempo posible (trap)
 
 // --- construcción de decks y canales ---
 for (const L of "AB") {
@@ -238,7 +239,7 @@ function getAn(track) {
   const key = track.source + "_" + track.id;
   if (!AN.has(key)) {
     const q = new URLSearchParams({ source: track.source, id: track.id, url: track.url });
-    if (BPM[genre]) q.set("hint", BPM[genre]);
+    if (BPM[genre]) q.set("hint", [BPM[genre], ALT_BPM[genre]].filter(Boolean).join(","));
     const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     if (AN.size > 30) AN.delete(AN.keys().next().value);
     AN.set(key, fetch("/api/analysis?" + q).then(r => r.ok ? r.json() : null)

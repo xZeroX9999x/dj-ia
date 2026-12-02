@@ -57,6 +57,7 @@ BPM = {"hardstyle": 150, "rawstyle": 160, "rawphoric": 160, "euphoric": 150, "ha
        "melodicdubstep": 150, "techhouse": 126, "uplifting": 138, "progressivetrance": 134, "psytrance": 145, "goatrance": 145,
        "vocaltrance": 138, "techtrance": 140, "hardtrance": 145, "rap": 90, "hiphop": 92, "reggae": 76, "reggaeton": 95,
        "cumbia": 96, "jcore": 190}
+ALT_BPM = {"rap": 140, "hiphop": 140}  # segundo tempo posible del género (trap: 130-160)
 
 
 def fade_vols(t, dur):
@@ -401,7 +402,8 @@ class Engine:
         threading.Thread(target=self._analyze, args=(d, track), daemon=True).start()
 
     def _analyze(self, d, track):
-        an = self.analysis(track, BPM.get(self.genre or "") or None)
+        g = self.genre or ""
+        an = self.analysis(track, [BPM[g], ALT_BPM[g]] if g in ALT_BPM else BPM.get(g) or None)
         with self.lock:
             if d.track is track:
                 d.an_state = "ok" if an else "none"

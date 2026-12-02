@@ -111,6 +111,19 @@ def kicks(bpm, secs=20, bass=False):
 assert abs(analyze(kicks(150, bass=True), sr, 150)["bpm"] - 150) < 1
 assert abs(analyze(kicks(200), sr, 200)["bpm"] - 200) < 1.5
 assert abs(analyze(kicks(174), sr)["bpm"] - 174) < 1.5
+# hint múltiple con bombos sincopados (sin 4x4): trap a 140 y boom-bap a 90 con hint [90, 140]; lista de uno = número
+def synco(bpm, secs=20):
+    out, per = np.zeros(sr * secs, dtype=np.float32), 60 / bpm
+    for bar in range(int(secs / (4 * per))):
+        for off in (0, 1.5, 2.5):
+            s = int((bar * 4 + off) * per * sr)
+            if s + len(k) <= len(out):
+                out[s:s + len(k)] += k
+    return out
+bt = analyze(synco(140), sr, [90, 140])["bpm"]
+assert abs(bt - 140) < 2 or abs(bt - 70) < 1, bt
+assert abs(analyze(synco(90), sr, [90, 140])["bpm"] - 90) < 1.5
+assert abs(analyze(kicks(150, bass=True), sr, [150])["bpm"] - 150) < 1
 # inicio/fin musicales: 10 s de "voz" (ruido > 300 Hz, sin graves), 40 s de bombos con ruido, 10 s de silencio
 rng = np.random.default_rng(0)
 voice = np.fft.rfft(rng.normal(0, 0.1, sr * 10))

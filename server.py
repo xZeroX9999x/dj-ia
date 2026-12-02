@@ -610,14 +610,25 @@ def tempo_beats(pcm, sr, hint=None):
     if not g:
         return 0.0, []
     best = g
-    if hint:  # pico solo en [0.85, 1.2] x hint (y sus candidatas x2 y /2 si caen ahí); gana la de mayor autocorrelación
-        cands = [p for p in [peak(max(lmin, 60 * fps / (1.2 * hint)), min(lmax, 60 * fps / (0.85 * hint)))] if p]
-        for c in (2 * bp(g[0]), bp(g[0]) / 2):
-            if 0.85 * hint <= c <= 1.2 * hint:
-                p = peak(60 * fps / c - 2, 60 * fps / c + 2)
-                if p:
-                    cands.append(p)
-        best = max(cands, key=lambda p: p[1]) if cands else g
+    hints = [h for h in (hint if isinstance(hint, (list, tuple)) else [hint]) if h]
+    if hints:  # por cada hint (número o lista): pico solo en [0.85, 1.2] x h (y las candidatas x2 y /2 si caen ahí); gana la de mayor autocorrelación
+        cands = []
+        for h in hints:
+            p = peak(max(lmin, 60 * fps / (1.2 * h)), min(lmax, 60 * fps / (0.85 * h)))
+            if p:
+                cands.append(p)
+            for c in (2 * bp(g[0]), bp(g[0]) / 2):
+                if 0.85 * h <= c <= 1.2 * h:
+                    p = peak(60 * fps / c - 2, 60 * fps / c + 2)
+                    if p:
+                        cands.append(p)
+        if len(hints) > 1 and cands:  # con varios hints se suma la autocorrelación a 4 beats (un compás): evita el 2/3 del tempo en patrones sincopados
+            def score(p):
+                q = peak(4 * p[0] * 0.97, 4 * p[0] * 1.03)
+                return p[1] + (q[1] if q else 0)
+            best = max(cands, key=score)
+        else:
+            best = max(cands, key=lambda p: p[1]) if cands else g
     elif bp(g[0]) > 180:  # sin hint se prefiere 70-180: si pasa de 180, se compara con la mitad
         h = peak(2 * g[0] - 3, 2 * g[0] + 3)
         if h and h[1] > g[1]:
@@ -960,8 +971,8 @@ class H(BaseHTTPRequestHandler):
             url = validate(q.get("source"), q.get("id"), q.get("url"))
             if not url:
                 return self.js(400, {"error": "Parámetros no válidos"})
-            try:
-                hint = float(q.get("hint") or 0)
+            try:  # "90" o "90,140"
+                hint = [float(x) for x in (q.get("hint") or "").split(",") if x.strip()] or 0
             except ValueError:
                 hint = 0
             try:
