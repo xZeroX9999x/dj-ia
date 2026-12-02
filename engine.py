@@ -51,7 +51,7 @@ def termux_call(args):
     threading.Thread(target=run, daemon=True).start()
 # BPM típico por género (pista para el análisis de tempo)
 HARD_GENRES = {"hardstyle", "euphoric", "rawstyle", "rawphoric"}  # igual que en server.py
-BPM = {"hardstyle": 150, "rawstyle": 150, "rawphoric": 160, "euphoric": 150, "hardcore": 175, "uptempo": 200, "frenchcore": 200, "terror": 250,
+BPM = {"hardstyle": 150, "rawstyle": 160, "rawphoric": 160, "euphoric": 150, "hardcore": 175, "uptempo": 200, "frenchcore": 200, "terror": 250,
        "industrial": 175, "happyhardcore": 175, "jumpstyle": 140, "hardtechno": 150, "bigroom": 128, "electrohouse": 128,
        "progressivehouse": 126, "futurehouse": 126, "dubstep": 140, "riddim": 150, "drumandbass": 174, "edmtrap": 140,
        "melodicdubstep": 150, "techhouse": 126, "uplifting": 138, "progressivetrance": 134, "psytrance": 145, "goatrance": 145,
