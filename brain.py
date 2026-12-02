@@ -77,8 +77,8 @@ REFS = [
     ("euphoric", 150.0, 0.615, 0.3884),  # Inception
 ]
 # orden de prioridad al decidir por el nombre: lo más específico primero (rawphoric antes que rawstyle, etc.)
-NAME_ORDER = ["rawphoric", "euphoric", "rawstyle", "hardstyle", "uptempo", "terror", "frenchcore", "industrial",
-              "happyhardcore", "hardcore", "jumpstyle", "hardtechno"]
+NAME_ORDER = ["rawphoric", "euphoric", "rawstyle", "tekstyle", "hardstyle", "uptempo", "terror", "frenchcore", "industrial",
+              "makina", "happyhardcore", "hardcore", "jumpstyle", "hardtechno"]
 AUDIO_GENRES = ("hardstyle", "euphoric", "rawstyle", "rawphoric")
 KEYS = ("bpm", "chord_b", "hi_d")
 W = np.array([2.0, 1.0, 1.0])  # el BPM pesa el doble: con estos pesos acierta 67 % (validación cruzada, 33 temas)

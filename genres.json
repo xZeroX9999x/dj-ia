@@ -20,6 +20,8 @@
             "hardcore",
             "frenchcore",
             "jumpstyle",
+            "tekstyle",
+            "makina",
             "big room",
             "ultra music",
             "krewella",
@@ -198,6 +200,8 @@
         "spoontech",
         "frenchcore",
         "jumpstyle",
+        "tekstyle",
+        "makina",
         "wildstylez",
         "atmozfears",
         "sylence",
@@ -279,7 +283,9 @@
         "Act of Rage",
         "Sub Sonik",
         "Rooler",
-        "Rebelion"
+        "Rebelion",
+        "Malice",
+        "Kruelty"
       ]
     },
     "rawphoric": {
@@ -312,9 +318,7 @@
         "D-Sturb",
         "Sub Zero Project",
         "Phuture Noize",
-        "Aversion",
-        "Malice",
-        "Kruelty"
+        "Aversion"
       ]
     },
     "euphoric": {
@@ -441,7 +445,8 @@
         "Major Conspiracy",
         "Barber",
         "Cryex",
-        "Juliex"
+        "Juliex",
+        "Dimitri K"
       ]
     },
     "frenchcore": {
@@ -466,7 +471,6 @@
         "Sefa",
         "Dr. Peacock",
         "Billx",
-        "Dimitri K",
         "The Sickest Squad",
         "Radium"
       ]
@@ -567,7 +571,8 @@
         "rawstyle",
         "uptempo",
         "frenchcore",
-        "hardcore"
+        "hardcore",
+        "tekstyle"
       ],
       "queries": [
         "jumpstyle",
@@ -577,8 +582,9 @@
       "artists": [
         "Patrick Jumpen",
         "Jeckyll & Hyde",
-        "Vladimir Gorodov",
-        "Dj Fabian"
+        "Da Boy Tommy",
+        "DJ Furax",
+        "Gave"
       ]
     },
     "hardtechno": {
@@ -606,6 +612,66 @@
         "Indira Paganotto",
         "Dyen",
         "Mha Iri"
+      ]
+    },
+    "makina": {
+      "name": "Mákina",
+      "include": [
+        "makina",
+        "mákina"
+      ],
+      "exclude": [
+        "hardstyle",
+        "rawstyle",
+        "uptempo",
+        "frenchcore",
+        "jumpstyle",
+        "tekstyle",
+        "sesion",
+        "sesión"
+      ],
+      "queries": [
+        "makina",
+        "makina remember",
+        "makina 2025",
+        "makina pont aeri"
+      ],
+      "artists": [
+        "Pastis & Buenri",
+        "Dj Skudero",
+        "Xavi Metralla",
+        "DJ Ruboy",
+        "Javi Tracker",
+        "DJ Sisu",
+        "Dj Nau",
+        "Dany BPM",
+        "Pont Aeri",
+        "Chimo Bayo",
+        "DJ Ganchi"
+      ]
+    },
+    "tekstyle": {
+      "name": "Tekstyle",
+      "include": [
+        "tekstyle"
+      ],
+      "exclude": [
+        "rawstyle",
+        "uptempo",
+        "frenchcore",
+        "hardcore",
+        "makina"
+      ],
+      "queries": [
+        "tekstyle",
+        "tekstyle 2025",
+        "tekstyle jumpstyle"
+      ],
+      "artists": [
+        "Mark With a K",
+        "Davoodi",
+        "Dr. Phunk",
+        "Pat B"
       ]
     }
   },
