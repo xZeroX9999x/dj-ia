@@ -230,10 +230,25 @@
         "the power of now",
         "headhunterz - colors",
         "headhunterz - once again",
-        "headhunterz - landslide",
-        "headhunterz - destiny",
-        "headhunterz - unique"
+        "headhunterz - unique",
+        "spinnin' records",
+        "spinnin records",
+        "revealed recordings",
+        "mainstage music",
+        ["headhunterz", "our church"],
+        ["headhunterz", "say my name"],
+        ["headhunterz", "amen"],
+        ["headhunterz", "before i wake"],
+        ["headhunterz", "lost without you"],
+        ["headhunterz", "the hunter and the prey"],
+        ["headhunterz", "sub zero project"],
+        ["headhunterz", "vertile"],
+        ["headhunterz", "rebelion"],
+        ["headhunterz", "warface"],
+        ["headhunterz", "d-sturb"],
+        ["headhunterz", "sefa"]
       ],
+      "allow": ["headhunterz remix", ["headhunterz", "wildstylez"], "project one"],
       "max_duration": 420,
       "queries": [
         "classic hardstyle",
@@ -270,6 +285,21 @@
         "frenchcore",
         "rawphoric",
         "melodic raw"
+      ],
+      "allow": [
+        ["headhunterz", "our church"],
+        ["headhunterz", "say my name"],
+        ["headhunterz", "amen"],
+        ["headhunterz", "before i wake"],
+        ["headhunterz", "lost without you"],
+        ["headhunterz", "the hunter and the prey"],
+        ["headhunterz", "sub zero project"],
+        ["headhunterz", "vertile"],
+        ["headhunterz", "rebelion"],
+        ["headhunterz", "warface"],
+        ["headhunterz", "d-sturb"],
+        ["headhunterz", "sefa"],
+        ["headhunterz", "raw"]
       ],
       "queries": [
         "rawstyle",
@@ -671,7 +701,15 @@
         "Mark With a K",
         "Davoodi",
         "Dr. Phunk",
-        "Pat B"
+        "Pat B",
+        "Bestien",
+        "Q-IC",
+        "Lethal MG",
+        "C-Noize",
+        "Amkiz",
+        "Simon Valente",
+        "Shaytek",
+        "Gave"
       ]
     }
   },

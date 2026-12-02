@@ -62,18 +62,34 @@ def has(text, w):  # la frase debe empezar en límite de palabra: "toska" no cue
     return re.search(r"(?<![a-z0-9])" + re.escape(w), text) is not None
 
 
+def term_hit(text, t):  # t: string, o lista de strings que deben aparecer todos
+    return all(has(text, w) for w in ([t] if isinstance(t, str) else t))
+
+
+def track_text(track):
+    return (track["title"] + " " + track["uploader"] + " " + " ".join(track.get("tags", []))).lower()
+
+
+def excluded(track, cfg):  # exclude aplica salvo que algún término de allow coincida
+    text = track_text(track)
+    if any(term_hit(text, t) for t in cfg.get("allow", [])):
+        return False
+    return any(term_hit(text, t) for t in cfg["exclude"])
+
+
 def keep(track, cfg, curated=False):
     """curated=True (Bandcamp elegido por el usuario): sin include/exclude, pero sí junk, mix y duración si es conocida."""
-    text = (track["title"] + " " + track["uploader"] + " " + " ".join(track.get("tags", []))).lower()
+    text = track_text(track)
     d = track.get("duration")
     if d is None and track.get("verified"):  # sin duración conocida: se comprueba en el cliente
         pass
     elif not d or not 90 <= d <= (cfg or {}).get("max_duration", 660):
         return False
     if not curated:
-        if not (any(has(text, w) for w in cfg["include"]) or artist_ok(track, cfg)):
+        allowed = any(term_hit(text, t) for t in cfg.get("allow", []))  # allow: incluye e ignora exclude
+        if not (allowed or any(term_hit(text, t) for t in cfg["include"]) or artist_ok(track, cfg)):
             return False
-        if any(has(text, w) for w in cfg["exclude"]):
+        if not allowed and any(term_hit(text, t) for t in cfg["exclude"]):
             return False
     return not (MIX_RE.search(text) or JUNK_RE.search(text))
 
@@ -364,6 +380,8 @@ def drive_classify():
             t["genre"], t["by"] = g, "nombre"
             continue
         g = brain.by_artist(t["artists"], DRIVE["artists"])
+        if g and g in FLAT and excluded(t, FLAT[g]):  # EDM de un artista hardstyle no entra en hardstyle por el artista
+            g = None
         if g:
             t["genre"], t["by"] = g, "artista"
         elif t["by"] != "audio":

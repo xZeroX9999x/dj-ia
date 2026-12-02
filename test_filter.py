@@ -218,6 +218,24 @@ for bad in ("Headhunterz & Krewella - United Kids Of The World", "Headhunterz - 
             "Steve Aoki & Headhunterz - The Power Of Now", "Headhunterz feat. KiFi - Live Before We Die"):
     assert not keep(t(bad, 240, "Headhunterz"), H), bad
 assert keep(t("Headhunterz - Scrap Attack", 300, "Headhunterz"), H)
+# EDM de Headhunterz (colabs/sellos EDM) fuera de hardstyle
+R = FLAT["rawstyle"]
+for bad in (("Headhunterz & W&W - Shine", "Headhunterz"), ("Headhunterz - Kiss The Sky", "Spinnin' Records"),
+            ("R3HAB & Headhunterz - X", "Headhunterz")):
+    assert not keep(t(bad[0], 240, bad[1]), H), bad
+# Destiny y Landslide son hardstyle clásico
+assert keep(t("Headhunterz - Destiny", 240, "Headhunterz"), H) and keep(t("Headhunterz - Landslide", 240, "Headhunterz"), H)
+# su etapa raw va a rawstyle y no a hardstyle
+for raw in ("Sub Zero Project & Headhunterz - Our Church", "Headhunterz - Say My Name",
+            "Headhunterz & Vertile - Before I Wake", "Headhunterz & Sefa - The Hunter And The Prey"):
+    assert keep(t(raw, 240, "Headhunterz"), R) and not keep(t(raw, 240, "Headhunterz"), H), raw
+assert not keep(t("Destiny's Child - Say My Name", 240, "Destiny's Child"), R)  # otro artista: no aplica
+# remixes de Headhunterz sí entran en hardstyle
+assert keep(t("Illenium - Good Things Fall Apart (Headhunterz Remix)", 240, "Headhunterz"), H)
+assert keep(t("Hardwell - Spaceman (Headhunterz Remix)", 240, "Hardwell"), H)
+# era Project One (2008-2012, con Wildstylez): hardstyle aunque "wildstylez" esté excluido
+assert keep(t("Headhunterz & Wildstylez - Project One", 300, "Headhunterz"), H)
+assert keep(t("Project One - Luminosity", 300, "Project One"), H)
 
 # Sesión DJ: etapas en orden de energía, 2 clásicos + 3 modernos por etapa, sin repetir artista
 import server
