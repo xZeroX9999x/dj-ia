@@ -269,7 +269,7 @@ import brain
 import numpy as np
 FULL = {k: v for s in G.values() for k, v in s.items()}
 nm = lambda title: brain.by_name(server.drive_track("x" * 25, title), FULL, keep)
-assert nm("Warface - Wake Up.mp3") == "rawstyle" and nm("01 - Vertile - Still Happy.flac") == "rawphoric"
+assert nm("Warface - Wake Up.mp3") == "rawstyle" and nm("01 - Vertile - Still Happy.flac") == "rawstyle" and nm("01 - Phuture Noize - Inside.flac") == "rawphoric"
 assert nm("Brennan Heart - Imaginary.mp3") == "euphoric" and nm("Showtek - FTS.m4a") == "hardstyle"
 assert nm("Song X [Rawphoric].mp3") == "rawphoric" and nm("Angerfist - Raise Your Fist.mp3") == "hardcore"
 assert nm("pista sin nombre 12.mp3") is None

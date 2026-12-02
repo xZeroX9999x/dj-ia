@@ -38,7 +38,7 @@
   "digital punk": "rawstyle",
   "riot shift": "rawstyle",
   "demi kanon": "euphoric",
-  "vertile": "rawphoric",
+  "vertile": "rawstyle",
   "rotterdam terror corps": "hardcore",
   "cryex": "uptempo",
   "dj myosuke": "hardcore",
@@ -48,7 +48,7 @@
   "gunz for hire": "rawstyle",
   "anderex": "rawstyle",
   "killshot": "rawstyle",
-  "dual damage": "rawphoric",
+  "dual damage": "rawstyle",
   "myst": "rawphoric",
   "unresolved": "rawstyle",
   "crypsis": "rawstyle",
@@ -87,7 +87,7 @@
   "korsakoff": "hardcore",
   "sub sonik": "rawstyle",
   "major conspiracy": "uptempo",
-  "colfearz": "rawstyle",
+  "colfearz": "euphoric",
   "aversion": "rawphoric",
   "clockartz": "rawstyle",
   "re-style": "hardcore",
@@ -286,5 +286,9 @@
   "tukkertempo": "uptempo",
   "angerkill": "uptempo",
   "unicorn on ketamine": "uptempo",
-  "lekkerfaces": "uptempo"
+  "lekkerfaces": "uptempo",
+  "level one": "rawstyle",
+  "bmbjack": "rawstyle",
+  "kemal": "rawstyle",
+  "cardination": "rawstyle"
 }
