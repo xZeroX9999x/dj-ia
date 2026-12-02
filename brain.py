@@ -26,7 +26,9 @@ SPLIT_ART = re.compile(r"\s*(?:&|,|\bx\b|\bft\b\.?|\bfeat\b\.?|\bvs\b\.?|\band\b
 def track_artists(track, known):
     """Artistas de la canción (el principal primero). Sin "Artista - Tema", el artista conocido más largo al inicio."""
     if track["uploader"] != "Google Drive":
-        return [a for a in (norm(x) for x in SPLIT_ART.split(track["uploader"])) if a]
+        parts = [a for a in (norm(x) for x in SPLIT_ART.split(track["uploader"])) if a]
+        whole = norm(track["uploader"])  # dúo conocido ("Jeckyll & Hyde") antes que sus mitades
+        return ([whole] if whole in known and whole not in parts else []) + parts
     s = norm(track["title"]).replace(",", " ,")  # "A, B & C Tema": la coma no tapa al artista
     best = max((a for a in known if s.startswith(a + " ")), key=len, default=None)
     return [best] if best else []

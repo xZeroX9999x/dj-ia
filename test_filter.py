@@ -366,3 +366,6 @@ s2 = s1.copy(); s2[: sr * 30] = 0  # el silencio no baja la medida (compuerta)
 assert abs(brain.loudness(s2, sr) - brain.loudness(s1, sr)) < 0.2 and brain.loudness(np.zeros(sr), sr) is None
 assert abs(engine.norm_gain(-6.0) - 10 ** (-6 / 20)) < 1e-9 and engine.norm_gain(-20.0) == 1.0 and engine.norm_gain(None) == 1.0
 assert engine.eff_vol(80, 1, 1, False, 0.5) == 40 and engine.eff_vol(80, 1, 1, False) == 80
+# dúos: el nombre completo se reconoce antes de separar por "&"
+for up, g in (("Jeckyll & Hyde", "jumpstyle"), ("Bolo & Uri", "makina"), ("Pastis & Buenri", "makina")):
+    assert brain.by_artist(brain.track_artists({"title": "X", "uploader": up}, brain.ARTISTS), {}) == g, up
