@@ -342,7 +342,8 @@
         "Kemal",
         "Cardination",
         "Vertile",
-        "Dual Damage"
+        "Dual Damage",
+        "Vasto"
       ]
     },
     "rawphoric": {
@@ -360,7 +361,17 @@
         "frenchcore",
         "xtra raw",
         "spoontech",
-        "zaag"
+        "zaag",
+        ["myst", "game"],
+        ["myst", "gameplay"],
+        ["myst", "walkthrough"],
+        ["myst", "playthrough"],
+        ["myst", "speedrun"],
+        ["myst", "let's play"],
+        ["myst", "riven"],
+        ["myst", "cyan"],
+        ["myst", "remake"],
+        ["myst", "puzzle"]
       ],
       "max_duration": 420,
       "queries": [
@@ -374,8 +385,17 @@
         "D-Sturb",
         "Sub Zero Project",
         "Phuture Noize",
-        "Aversion"
-      ]
+        "Aversion",
+        "B-Frontliner",
+        "Dark Possession",
+        "Distrix",
+        "Antiverse",
+        "Benster",
+        "Myst"
+      ],
+      "artist_ids": {
+        "Myst": "UCYuck31OTWx-JZ7DQpblQcg"
+      }
     },
     "euphoric": {
       "name": "Euphoric Hardstyle",

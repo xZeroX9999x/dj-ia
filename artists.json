@@ -14,7 +14,7 @@
   "frontliner": "euphoric",
   "sound rush": "euphoric",
   "lny tnz": "hardstyle",
-  "vasto": "rawphoric",
+  "vasto": "rawstyle",
   "ecstatic": "rawphoric",
   "d-block": "hardstyle",
   "devin wild": "euphoric",
@@ -290,5 +290,9 @@
   "level one": "rawstyle",
   "bmbjack": "rawstyle",
   "kemal": "rawstyle",
-  "cardination": "rawstyle"
+  "cardination": "rawstyle",
+  "dark possession": "rawphoric",
+  "distrix": "rawphoric",
+  "antiverse": "rawphoric",
+  "benster": "rawphoric"
 }
