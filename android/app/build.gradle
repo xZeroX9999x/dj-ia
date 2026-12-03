@@ -10,8 +10,8 @@ android {
         applicationId "com.djia.app"
         minSdk 24
         targetSdk 34
-        versionCode 13
-        versionName "1.7.5"
+        versionCode 14
+        versionName "1.7.6"
         // -Pabis=arm64-v8a: APK de teléfono (64 bits, más liviana); por defecto también 32 bits (la mayoría de las Android TV)
         ndk { abiFilters.addAll((project.findProperty("abis") ?: "arm64-v8a,armeabi-v7a").split(",") as List) }
     }
