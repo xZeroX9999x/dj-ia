@@ -369,3 +369,21 @@ assert engine.eff_vol(80, 1, 1, False, 0.5) == 40 and engine.eff_vol(80, 1, 1, F
 # dúos: el nombre completo se reconoce antes de separar por "&"
 for up, g in (("Jeckyll & Hyde", "jumpstyle"), ("Bolo & Uri", "makina"), ("Pastis & Buenri", "makina")):
     assert brain.by_artist(brain.track_artists({"title": "X", "uploader": up}, brain.ARTISTS), {}) == g, up
+# collect: presupuesto de tiempo y espera a la primera búsqueda con resultados
+from concurrent.futures import ThreadPoolExecutor
+_ex = ThreadPoolExecutor(4)
+_t0 = _t.time()
+assert server.collect([_ex.submit(lambda: [1]), _ex.submit(lambda: (_t.sleep(3), [2])[1])], 0.5, 5) == [1] and _t.time() - _t0 < 1.5
+assert server.collect([_ex.submit(lambda: []), _ex.submit(lambda: []), _ex.submit(lambda: (_t.sleep(1), [3])[1])], 0.2, 4) == [3]
+_ex.shutdown(wait=False, cancel_futures=True)
+# _get_tracks solo busca ART_PER_PAGE artistas por página
+_saved = (server.search, server.search_ytm)
+_qs = []
+server.search = server.search_ytm = lambda q, n=15, *a: (_qs.append(q), [])[1]
+server.CACHE.clear()
+server._get_tracks("rawstyle", 0)
+_RC = FLAT["rawstyle"]
+_used = {a for q in _qs for a in _RC["artists"] if q == a or q == f"{a} {_RC['name']}"}
+assert 0 < len(_used) <= server.ART_PER_PAGE, _used
+server.search, server.search_ytm = _saved
+server.CACHE.clear()

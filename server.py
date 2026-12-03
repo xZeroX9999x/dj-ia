@@ -1,6 +1,6 @@
 import argparse, base64, hmac, json, os, random, re, secrets, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -517,6 +517,26 @@ def drive_control(d):
     return None
 
 
+# Búsquedas por página: artistas muestreados, presupuesto normal (s) y espera máxima si aún no hay resultados (s)
+ART_PER_PAGE, SEARCH_BUDGET, SEARCH_MAX = 8, 40, 150
+
+
+def collect(futs, budget=SEARCH_BUDGET, hard=SEARCH_MAX):
+    """Pistas de las búsquedas que terminan en `budget` s; si aún no hay ninguna, espera hasta `hard` s a la primera que traiga algo."""
+    found, pending, t0 = [], set(futs), time.time()
+    while pending:
+        left = (budget if found else hard) - (time.time() - t0)
+        if left <= 0:
+            break
+        done, pending = wait(pending, timeout=left, return_when=FIRST_COMPLETED)
+        for f in done:
+            try:
+                found += f.result()
+            except Exception:
+                pass
+    return found
+
+
 def _get_tracks(genre, page=0):
     key = (genre, page)
     with LOCK:
@@ -537,19 +557,22 @@ def _get_tracks(genre, page=0):
             CACHE[key] = (time.time(), res)
         return list(res)
     arts, nm = cfg.get("artists", []), cfg["name"]
+    # cada página busca otros artistas al azar; el filtro keep() sigue usando la lista completa de cfg
+    arts = random.sample(arts, min(ART_PER_PAGE, len(arts)))
     if page == 0:
         qs, aq = list(cfg["queries"]), [(v, a) for a in arts for v in (f"{a} {nm}", a)]
     elif page % 2:
         qs, aq = [v for q in cfg["queries"][:2] for v in (f"{q} 2024", f"{q} remix")], [(f"{a} {nm}", a) for a in arts]
     else:
         qs, aq = list(cfg["queries"]), [(v, a) for a in arts for v in (f"{a} new", f"{a} remix")]
-    with ThreadPoolExecutor(16) as ex:
-        futs = [ex.submit(search, q, 15 + 10 * page) for q in qs] + [ex.submit(search, q, 10 + 8 * page) for q, _ in aq]
-        # YouTube Music (solo canciones de audio oficial): por query y por artista (solo canciones de ese artista)
-        futs += [ex.submit(search_ytm, q, 20 + 10 * page) for q in qs]
-        ids = cfg.get("artist_ids", {})  # canal exacto de YouTube Music para artistas con homónimos
-        futs += [ex.submit(search_ytm, a, 10 + 5 * page, a, ids.get(a)) for a in dict.fromkeys(a for _, a in aq)]
-        found = [t for f in futs for t in f.result()]
+    ex = ThreadPoolExecutor(16)
+    futs = [ex.submit(search, q, 15 + 10 * page) for q in qs] + [ex.submit(search, q, 10 + 8 * page) for q, _ in aq]
+    # YouTube Music (solo canciones de audio oficial): por query y por artista (solo canciones de ese artista)
+    futs += [ex.submit(search_ytm, q, 20 + 10 * page) for q in qs]
+    ids = cfg.get("artist_ids", {})  # canal exacto de YouTube Music para artistas con homónimos
+    futs += [ex.submit(search_ytm, a, 10 + 5 * page, a, ids.get(a)) for a in dict.fromkeys(a for _, a in aq)]
+    found = collect(futs)
+    ex.shutdown(wait=False, cancel_futures=True)
     # misma canción en varias versiones (norm_title igual): gana Extended/Original Mix sobre Radio Edit
     found.sort(key=lambda t: not re.search(r"\b(extended|original) mix\b", t["title"].lower()))
     res = []
